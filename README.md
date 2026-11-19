@@ -36,8 +36,8 @@ essenza/
 ## Pornire (PoC local)
 
 1. `cp .env.example .env` si completeaza valorile.
-2. Certificat HTTPS (necesar pentru camera pe telefon):
-   `mkcert -cert-file infra/certs/essenza.pem -key-file infra/certs/essenza-key.pem <IP-laptop> localhost`
+2. Certificat HTTPS (necesar pentru camera pe telefon): `infra/certs/make-certs.sh [<IP-laptop>]`;
+   pe telefon se instaleaza ca certificat de incredere `rootCA.pem` din `mkcert -CAROOT`.
 3. `docker compose --profile build build scan-processor`
 4. `docker compose up -d`
 5. Ingestie catalog (la cerere): `docker compose --profile tools run --rm ingest`
@@ -47,5 +47,5 @@ Aplicatia: `https://<IP>:8443`.
 ## Dezvoltare locala
 
 - API: `cd api && mvn spring-boot:run`
-- Web: `cd web && npm install && npm run dev`
+- Web: `cd web && npm install && npm run dev` (HTTPS pe retea daca exista certificatul din `infra/certs`)
 - Python: `pip install -r requirements.txt -r requirements-dev.txt && pytest`

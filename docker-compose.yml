@@ -6,6 +6,7 @@ name: essenza
 services:
   web:
     build: ./web
+    restart: unless-stopped
     ports:
       - "8443:8443"
     volumes:
@@ -16,6 +17,7 @@ services:
 
   api:
     build: ./api
+    restart: unless-stopped
     env_file: .env
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
@@ -30,6 +32,7 @@ services:
 
   db:
     image: pgvector/pgvector:pg16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -44,6 +47,7 @@ services:
 
   floci:
     image: floci/floci:latest
+    restart: unless-stopped
     volumes:
       - floci-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
