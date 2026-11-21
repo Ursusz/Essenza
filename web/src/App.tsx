@@ -1,3 +1,31 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { FlowLayout, TabLayout } from './components/AppLayout';
+import HomePage from './pages/HomePage';
+import ComingSoonPage from './pages/ComingSoonPage';
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<TabLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="articles" element={<ComingSoonPage title="Articole" />} />
+        <Route path="wardrobe" element={<ComingSoonPage title="Garderoba mea" />} />
+        <Route path="profile" element={<ComingSoonPage title="Profil" />} />
+      </Route>
+      <Route element={<FlowLayout />}>
+        <Route path="scan" element={<ComingSoonPage title="Scanare" withBack />} />
+        <Route path="search" element={<ComingSoonPage title="Căutare" withBack />} />
+        <Route path="leaderboard" element={<ComingSoonPage title="Clasament" withBack />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 export default function App() {
-  return <h1>ESSENZA</h1>;
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
+  );
 }
