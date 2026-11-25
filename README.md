@@ -26,6 +26,7 @@ essenza/
 ├── web/              React + TypeScript (Vite), PWA; nginx (HTTPS 8443) in container
 ├── scan-processor/   functia Lambda (Python, PyTorch, OpenCV): calitate + embedding
 ├── ingest/           job de ingestie a catalogului (Python)
+├── dataset/          datele catalogului (CSV); pozele se descarca local, nu sunt in git
 ├── infra/
 │   ├── init/         init-aws.sh: bucket S3, functia Lambda, notificarea S3 (Floci)
 │   └── certs/        certificatele mkcert (ignorate de git)

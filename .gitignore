@@ -33,3 +33,8 @@ ingest/data/
 
 helper.ps1
 docs/perfumes.csv
+
+# Catalog images (~13 GB, owned by Fragrantica; the repo is public):
+# download them locally with ingest/ingest/dataset.py
+dataset/images/
+dataset/*.log
