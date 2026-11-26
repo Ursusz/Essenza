@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { FlowLayout, TabLayout } from './components/AppLayout';
 import HomePage from './pages/HomePage';
+import ScanPage from './pages/ScanPage';
+import ScanResultPage from './pages/ScanResultPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 
 export function AppRoutes() {
@@ -13,7 +15,8 @@ export function AppRoutes() {
         <Route path="profile" element={<ComingSoonPage title="Profil" />} />
       </Route>
       <Route element={<FlowLayout />}>
-        <Route path="scan" element={<ComingSoonPage title="Scanare" withBack />} />
+        <Route path="scan" element={<ScanPage />} />
+        <Route path="scan/:scanId" element={<ScanResultPage />} />
         <Route path="search" element={<ComingSoonPage title="Căutare" withBack />} />
         <Route path="leaderboard" element={<ComingSoonPage title="Clasament" withBack />} />
       </Route>
