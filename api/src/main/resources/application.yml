@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: essenza-api
+  autoconfigure:
+    # No default in-memory user with a generated password; accounts belong to the auth module.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/essenza}
     username: ${SPRING_DATASOURCE_USERNAME:essenza}
@@ -11,10 +14,17 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate   # schema este gestionată exclusiv de Flyway
+      ddl-auto: validate   # schema is owned by Flyway
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
   flyway:
     enabled: true
     locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
   servlet:
     multipart:
       max-file-size: 8MB
@@ -23,16 +33,20 @@ spring:
 essenza:
   timezone: Europe/Bucharest
   security:
-    jwt-secret: ${JWT_SECRET:dev-only-secret}
+    jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret}
+    jwt-ttl: ${JWT_TTL:PT12H}
     internal-secret: ${INTERNAL_API_SECRET:dev-only-internal}
   aws:
     endpoint: ${AWS_ENDPOINT_URL:http://localhost:4566}
     region: ${AWS_REGION:eu-central-1}
+    access-key-id: ${AWS_ACCESS_KEY_ID:test}
+    secret-access-key: ${AWS_SECRET_ACCESS_KEY:test}
     bucket: ${S3_BUCKET:essenza-images}
-  # Valori inițiale, Tabelul 3.1 (se calibrează pe poze de test, NF-Q02)
+  # Initial values from the design report, Table 3.1; to be calibrated on test photos.
   scan:
     neighbours: 20
     tau-high: 0.85
     tau-low: 0.60
     delta: 0.05
     processing-timeout-seconds: 30
+    embedding-dimensions: 1024
