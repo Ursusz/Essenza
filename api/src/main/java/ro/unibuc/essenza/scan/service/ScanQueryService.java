@@ -1,14 +1,21 @@
 package ro.unibuc.essenza.scan.service;
 
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ro.unibuc.essenza.catalog.dto.PerfumeSummary;
+import ro.unibuc.essenza.catalog.service.PerfumeLookupService;
 import ro.unibuc.essenza.common.config.EssenzaProperties;
 import ro.unibuc.essenza.common.exception.NotFoundException;
 import ro.unibuc.essenza.scan.domain.Scan;
+import ro.unibuc.essenza.scan.domain.ScanCandidate;
 import ro.unibuc.essenza.scan.domain.ScanStatus;
 import ro.unibuc.essenza.scan.dto.ScanView;
+import ro.unibuc.essenza.scan.repository.ScanCandidateRepository;
 import ro.unibuc.essenza.scan.repository.ScanRepository;
 
 /**
@@ -19,11 +26,16 @@ import ro.unibuc.essenza.scan.repository.ScanRepository;
 public class ScanQueryService {
 
     private final ScanRepository scanRepository;
+    private final ScanCandidateRepository candidateRepository;
+    private final PerfumeLookupService perfumes;
     private final EssenzaProperties.Scan scanProperties;
     private final Clock clock;
 
-    public ScanQueryService(ScanRepository scanRepository, EssenzaProperties properties, Clock clock) {
+    public ScanQueryService(ScanRepository scanRepository, ScanCandidateRepository candidateRepository,
+                            PerfumeLookupService perfumes, EssenzaProperties properties, Clock clock) {
         this.scanRepository = scanRepository;
+        this.candidateRepository = candidateRepository;
+        this.perfumes = perfumes;
         this.scanProperties = properties.scan();
         this.clock = clock;
     }
@@ -36,7 +48,28 @@ public class ScanQueryService {
             scanRepository.markError(scanId);
             scan = findScan(scanId);
         }
-        return new ScanView(scan.getId(), scan.getStatus(), scan.getTopScore(), scan.getQualityIssues());
+        return toView(scan);
+    }
+
+    private ScanView toView(Scan scan) {
+        List<ScanCandidate> candidates = scan.getStatus() == ScanStatus.AMBIGUOUS
+                ? candidateRepository.findByScanIdOrderByRank(scan.getId())
+                : List.of();
+        Long perfumeId = scan.getStatus() == ScanStatus.MATCHED || scan.getStatus() == ScanStatus.CONFIRMED
+                ? scan.getMatchedPerfumeId()
+                : null;
+
+        List<Long> ids = new ArrayList<>(candidates.stream().map(ScanCandidate::getPerfumeId).toList());
+        if (perfumeId != null) {
+            ids.add(perfumeId);
+        }
+        Map<Long, PerfumeSummary> summaries = perfumes.summaries(ids);
+
+        List<ScanView.Candidate> candidateViews = candidates.stream()
+                .map(c -> new ScanView.Candidate(c.getRank(), c.getSimilarity(), summaries.get(c.getPerfumeId())))
+                .toList();
+        return new ScanView(scan.getId(), scan.getStatus(), scan.getTopScore(), scan.getQualityIssues(),
+                perfumeId == null ? null : summaries.get(perfumeId), candidateViews);
     }
 
     private boolean isTimedOut(Scan scan) {
