@@ -4,6 +4,7 @@ import HomePage from './pages/HomePage';
 import ScanPage from './pages/ScanPage';
 import ScanResultPage from './pages/ScanResultPage';
 import ComingSoonPage from './pages/ComingSoonPage';
+import SearchPage from './pages/SearchPage';
 
 export function AppRoutes() {
   return (
@@ -17,7 +18,11 @@ export function AppRoutes() {
       <Route element={<FlowLayout />}>
         <Route path="scan" element={<ScanPage />} />
         <Route path="scan/:scanId" element={<ScanResultPage />} />
-        <Route path="search" element={<ComingSoonPage title="Căutare" withBack />} />
+        <Route path="search" element={<SearchPage />} />
+        <Route path="perfumes/:perfumeId" element={<ComingSoonPage title="Fișa parfumului" withBack />} />
+        <Route path="perfumes/:perfumeId/reviews" element={<ComingSoonPage title="Recenzii" withBack />} />
+        <Route path="perfumes/:perfumeId/reviews/new" element={<ComingSoonPage title="Scrie recenzie" withBack />} />
+        <Route path="perfumes/:perfumeId/authenticity" element={<ComingSoonPage title="Verificare autenticitate" withBack />} />
         <Route path="leaderboard" element={<ComingSoonPage title="Clasament" withBack />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

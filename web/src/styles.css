@@ -194,3 +194,56 @@ a { color: var(--primary); text-decoration: none; }
 .issues, .tips { margin: 0; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
 .tips li::before { content: '• '; }
 .circle-icon { width: 96px; height: 96px; border-radius: 50%; background: #eceef1; border: 1px solid var(--border); display: grid; place-items: center; font-size: 2.4rem; font-weight: 700; color: var(--muted); }
+
+/* Lists (S04b, S13, S10) */
+.list { display: flex; flex-direction: column; gap: 10px; }
+.perfume-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.perfume-row.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 1px var(--primary); }
+.perfume-row:disabled { cursor: default; }
+.perfume-row-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.perfume-row-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match { color: var(--primary); }
+.chevron { font-size: 1.4rem; color: var(--muted); }
+.score-aside { font-weight: 700; white-space: nowrap; }
+.center { text-align: center; }
+.small { font-size: 0.8rem; }
+.search-box { position: relative; }
+.search-box .input { padding-right: 40px; }
+.search-box .clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 1.4rem; color: var(--muted); cursor: pointer; }
+
+/* S05 Fișa parfumului */
+.perfume-header { display: flex; gap: 14px; }
+.perfume-header h2 { font-size: 1.15rem; }
+.score-line { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.score { font-size: 1.5rem; font-weight: 800; }
+.stars { color: var(--text); letter-spacing: 1px; }
+.stars.large { font-size: 1.8rem; }
+.stars.editable { display: flex; gap: 2px; }
+.stars.editable button { background: none; border: 0; padding: 0 2px; font-size: 2rem; line-height: 1; cursor: pointer; }
+.pyramid { margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.pyramid div { display: flex; gap: 10px; align-items: center; }
+.pyramid dt { width: 68px; padding: 4px 0; text-align: center; background: #e5e7eb; border-radius: 4px; font-size: 0.85rem; font-weight: 600; }
+.pyramid dd { margin: 0; font-size: 0.92rem; }
+.inline-stat { display: flex; align-items: center; gap: 12px; }
+.inline-stat .section-title { margin: 0; }
+.inline-stat .bar { flex: 1; }
+.bar { display: block; height: 8px; border: 1px solid var(--text); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.bar > span { display: block; height: 100%; background: var(--primary); }
+.seasons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+.season { display: flex; flex-direction: column; gap: 4px; }
+.perfume-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.perfume-actions .actions { padding-top: 0; margin-top: 0; }
+.scan-confirm { display: flex; flex-direction: column; gap: 6px; }
+.scan-confirm .actions { padding-top: 0; }

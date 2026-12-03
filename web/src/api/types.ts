@@ -1,6 +1,7 @@
 /**
  * Shapes of the API responses used by the web app. Scan endpoints mirror the Spring DTOs in
- * api/scan/dto; the others follow the design report (7.2, 8.3, 8.5) until their modules land.
+ * api/scan/dto. The catalog, review, wardrobe and auth shapes follow the design report (6.2–6.3,
+ * 7.2, 8.3, 8.5) and are the contract expected from those modules (Implementare 5, 6, 13, 14).
  */
 
 export type ScanStatus =
@@ -14,9 +15,40 @@ export type ScanStatus =
 
 export type QualityIssue = 'LOW_RESOLUTION' | 'BLURRY' | 'TOO_DARK' | 'TOO_BRIGHT';
 
+export type Season = 'SPRING' | 'SUMMER' | 'AUTUMN' | 'WINTER';
+export const SEASONS: Season[] = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'];
+
+export interface PerfumeSummary {
+  id: number;
+  name: string;
+  brand: string;
+  concentration: string | null;
+  /** Bayesian community score, null until the first review. */
+  ratingScore: number | null;
+}
+
+/** GET /perfumes/{id} (F-G03, design report 3.3): aggregates are denormalised in `perfume`. */
+export interface PerfumeDetail extends PerfumeSummary {
+  releaseYear: number | null;
+  description: string | null;
+  ratingCount: number;
+  /** Average on the 1–5 longevity scale (1: under 2 h ... 5: over 8 h). */
+  longevityAvg: number | null;
+  /** Share of reviews choosing each season, 0–1. */
+  seasonShare: Partial<Record<Season, number>>;
+  notes: { top: string[]; middle: string[]; base: string[] };
+}
+
 export interface ScanCreated {
   scanId: string;
   status: ScanStatus;
+}
+
+export interface ScanCandidate {
+  rank: number;
+  /** Cosine similarity, shown as a percentage of visual closeness (not a probability). */
+  similarity: number;
+  perfume: PerfumeSummary;
 }
 
 export interface Scan {
@@ -24,4 +56,18 @@ export interface Scan {
   status: ScanStatus;
   topScore: number | null;
   qualityIssues: QualityIssue[];
+  perfume: PerfumeSummary | null;
+  candidates: ScanCandidate[];
+}
+
+export interface ScanConfirmation {
+  scanId: string;
+  status: ScanStatus;
+  perfumeId: number;
+  xpAwarded: number;
+}
+
+export interface ScanRejection {
+  scanId: string;
+  status: ScanStatus;
 }

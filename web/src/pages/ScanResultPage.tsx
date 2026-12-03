@@ -1,17 +1,25 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { TopBar } from '../components/TopBar';
 import { Spinner } from '../components/Spinner';
 import { useScanPolling } from '../hooks/useScanPolling';
 import { QualityRejected } from './scan/QualityRejected';
+import { CandidateList } from './scan/CandidateList';
+import { NotRecognized } from './scan/NotRecognized';
 
-/** Shows the screen matching the scan state (design report, Table 8.1). */
+/** Shows the screen matching the scan state (design report, Table 8.1 and Figure 5.1). */
 export default function ScanResultPage() {
   const { scanId } = useParams();
   const navigate = useNavigate();
   const [refresh, setRefresh] = useState(0);
-  const { scan, error } = useScanPolling(scanId, refresh);
+  const { scan, error, setScan } = useScanPolling(scanId, refresh);
 
+  // A sure match (or an already confirmed scan) goes straight to the perfume page (S05).
+  if (scan && (scan.status === 'MATCHED' || scan.status === 'CONFIRMED') && scan.perfume) {
+    return <Navigate to={`/perfumes/${scan.perfume.id}?scan=${scan.scanId}`} replace />;
+  }
+
+  let title = 'Scanare';
   let body;
   if (error) {
     body = (
@@ -21,24 +29,23 @@ export default function ScanResultPage() {
     body = <Spinner label="Se analizează poza…" />;
   } else if (scan.status === 'REJECTED_QUALITY') {
     body = <QualityRejected issues={scan.qualityIssues} />;
-  } else if (scan.status === 'ERROR') {
+  } else if (scan.status === 'AMBIGUOUS') {
+    title = 'Care este parfumul tău?';
+    body = <CandidateList scan={scan} onChange={setScan} />;
+  } else if (scan.status === 'NOT_FOUND') {
+    body = <NotRecognized />;
+  } else {
     body = (
       <ErrorState
         message="Analiza pozei nu s-a încheiat. Încearcă din nou."
         onRescan={() => navigate('/scan', { replace: true })}
       />
     );
-  } else {
-    body = (
-      <div className="empty-state">
-        <p>Poza a fost analizată ({scan.status}).</p>
-      </div>
-    );
   }
 
   return (
     <>
-      <TopBar title="Scanare" backTo="/" />
+      <TopBar title={title} backTo="/" />
       <div className="content">{body}</div>
     </>
   );
