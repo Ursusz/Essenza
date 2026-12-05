@@ -1,0 +1,233 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { getPerfume } from '../api/perfumes';
+import { confirmScan, getScan, rejectScan } from '../api/scans';
+import type { PerfumeDetail, Scan } from '../api/types';
+import { SEASONS } from '../api/types';
+import { ApiError } from '../api/client';
+import { TopBar } from '../components/TopBar';
+import { Spinner } from '../components/Spinner';
+import { Stars } from '../components/Stars';
+import { formatScore, LONGEVITY_LABELS, longevityStep, perfumeSubtitle, SEASON_LABELS } from '../lib/format';
+
+/** S05 Fișa parfumului (F-G03): community data instead of marketing copy. */
+export default function PerfumePage() {
+  const { perfumeId } = useParams();
+  const [params] = useSearchParams();
+  const scanId = params.get('scan');
+  const location = useLocation();
+  const [perfume, setPerfume] = useState<PerfumeDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!perfumeId) return;
+    let cancelled = false;
+    setPerfume(null);
+    setError(null);
+    getPerfume(perfumeId)
+      .then((p) => !cancelled && setPerfume(p))
+      .catch((e) => !cancelled && setError(e instanceof ApiError ? e.message : 'Fișa nu a putut fi încărcată.'));
+    return () => {
+      cancelled = true;
+    };
+  }, [perfumeId]);
+
+  const xpFromCandidate = (location.state as { xpAwarded?: number } | null)?.xpAwarded;
+
+  return (
+    <>
+      <TopBar title="Fișa parfumului" />
+      <div className="content">
+        {error && (
+          <p className="error-banner" role="alert">
+            {error}
+          </p>
+        )}
+        {!perfume && !error && <Spinner />}
+        {perfume && (
+          <>
+            <PerfumeHeader perfume={perfume} />
+            <Pyramid perfume={perfume} />
+            <Longevity average={perfume.longevityAvg} />
+            <Seasons perfume={perfume} />
+            <PerfumeActions perfume={perfume} />
+            {scanId && <ScanConfirmation scanId={scanId} perfumeId={perfume.id} initialXp={xpFromCandidate} />}
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function PerfumeHeader({ perfume }: { perfume: PerfumeDetail }) {
+  return (
+    <section className="perfume-header">
+      <div className="photo-placeholder large" aria-hidden="true" />
+      <div>
+        <h2>{perfume.name}</h2>
+        <small className="muted">{perfumeSubtitle(perfume, perfume.releaseYear)}</small>
+        <div className="score-line">
+          <span className="score">{formatScore(perfume.ratingScore)}</span>
+          <Stars value={perfume.ratingScore} />
+        </div>
+        <small className="muted">
+          {perfume.ratingCount === 1 ? '1 recenzie' : `${perfume.ratingCount} recenzii`}
+        </small>
+      </div>
+    </section>
+  );
+}
+
+function Pyramid({ perfume }: { perfume: PerfumeDetail }) {
+  const layers = [
+    { label: 'Vârf', notes: perfume.notes?.top ?? [] },
+    { label: 'Mijloc', notes: perfume.notes?.middle ?? [] },
+    { label: 'Bază', notes: perfume.notes?.base ?? [] },
+  ];
+  return (
+    <section>
+      <h3 className="section-title">Piramida olfactivă</h3>
+      <dl className="pyramid">
+        {layers.map((layer) => (
+          <div key={layer.label}>
+            <dt>{layer.label}</dt>
+            <dd>{layer.notes.length ? layer.notes.join(', ') : '–'}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function Longevity({ average }: { average: number | null }) {
+  const step = longevityStep(average);
+  return (
+    <section className="inline-stat">
+      <h3 className="section-title">Longevitate</h3>
+      <span className="bar" aria-hidden="true">
+        <span style={{ width: `${((average ?? 0) / 5) * 100}%` }} />
+      </span>
+      <span>{step ? LONGEVITY_LABELS[step] : 'fără date'}</span>
+    </section>
+  );
+}
+
+function Seasons({ perfume }: { perfume: PerfumeDetail }) {
+  return (
+    <section>
+      <h3 className="section-title">Sezoane</h3>
+      <div className="seasons">
+        {SEASONS.map((season) => {
+          const share = perfume.seasonShare?.[season] ?? 0;
+          return (
+            <div key={season} className="season">
+              <small>{SEASON_LABELS[season]}</small>
+              <span className="bar" aria-label={`${Math.round(share * 100)}%`}>
+                <span style={{ width: `${share * 100}%` }} />
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function PerfumeActions({ perfume }: { perfume: PerfumeDetail }) {
+  return (
+    <section className="perfume-actions">
+      <div className="actions row">
+        <Link className="btn" to="/wardrobe">
+          + Garderobă
+        </Link>
+        <Link className="btn primary" to={`/perfumes/${perfume.id}/reviews/new`}>
+          Scrie recenzie
+        </Link>
+      </div>
+      <Link className="btn" to={`/perfumes/${perfume.id}/authenticity`}>
+        Verifică autenticitatea
+      </Link>
+      <Link className="center" to={`/perfumes/${perfume.id}/reviews`}>
+        Vezi recenziile ({perfume.ratingCount}) ›
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * Only after a scan: "Da, este acesta" confirms it, "Nu este acesta" goes to the candidates (S04b).
+ * Confirming is the only moment a scan earns XP (design report, 8.6).
+ */
+function ScanConfirmation({ scanId, perfumeId, initialXp }: { scanId: string; perfumeId: number; initialXp?: number }) {
+  const navigate = useNavigate();
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [xp, setXp] = useState<number | undefined>(initialXp);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getScan(scanId)
+      .then((s) => !cancelled && setScan(s))
+      .catch(() => !cancelled && setScan(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [scanId]);
+
+  if (!scan || scan.perfume?.id !== perfumeId) return null;
+
+  if (scan.status === 'CONFIRMED') {
+    return (
+      <p className="notice" role="status">
+        ✓ Scanare confirmată{xp ? ` · +${xp} XP` : ''}
+      </p>
+    );
+  }
+  if (scan.status !== 'MATCHED') return null;
+
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const confirmation = await confirmScan(scanId);
+      setXp(confirmation.xpAwarded);
+      setScan({ ...scan, status: 'CONFIRMED' });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Confirmarea a eșuat.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reject = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await rejectScan(scanId);
+      navigate(`/scan/${scanId}`, { replace: true });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'A apărut o eroare.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="scan-confirm">
+      <small className="muted center">Este parfumul scanat?</small>
+      {error && (
+        <p className="error-banner" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="actions row">
+        <button type="button" className="btn primary small-text" onClick={confirm} disabled={busy}>
+          Da, este acesta
+        </button>
+        <button type="button" className="btn small-text" onClick={reject} disabled={busy}>
+          Nu este acesta
+        </button>
+      </div>
+    </section>
+  );
+}
