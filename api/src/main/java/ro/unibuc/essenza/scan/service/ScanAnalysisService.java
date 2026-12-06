@@ -97,13 +97,3 @@ public class ScanAnalysisService {
         }
         return updated;
     }
-
-    private void validateEmbedding(ScanAnalysisRequest analysis) {
-        float[] embedding = analysis.embedding();
-        if (embedding != null && embedding.length != scanProperties.embeddingDimensions()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_EMBEDDING",
-                    "Embedding-ul are " + embedding.length + " dimensiuni, se așteaptă "
-                            + scanProperties.embeddingDimensions());
-        }
-    }
-}
