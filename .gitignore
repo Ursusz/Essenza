@@ -30,3 +30,5 @@ venv/
 *.pt
 *.pth
 ingest/data/
+
+helper.ps1
