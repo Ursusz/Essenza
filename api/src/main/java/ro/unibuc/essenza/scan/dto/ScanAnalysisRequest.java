@@ -23,8 +23,9 @@ public record ScanAnalysisRequest(
     }
 
     @JsonIgnore
-    @AssertTrue(message = "modelVersion is required when embedding is present")
-    public boolean isModelVersionPresentWithEmbedding() {
-        return embedding == null || (modelVersion != null && !modelVersion.isBlank());
+    @AssertTrue(message = "a photo without quality issues requires embedding and modelVersion")
+    public boolean isEmbeddingPresentForGoodPhoto() {
+        return qualityIssues == null || hasQualityIssues()
+                || (embedding != null && modelVersion != null && !modelVersion.isBlank());
     }
 }

@@ -28,6 +28,9 @@ import ro.unibuc.essenza.scan.dto.ScanAnalysisRequest;
 import ro.unibuc.essenza.scan.repository.ScanRepository;
 import ro.unibuc.essenza.scan.service.ScanAnalysisService;
 import ro.unibuc.essenza.scan.service.ScanAnalysisService.Outcome;
+import ro.unibuc.essenza.support.CatalogFixture;
+import ro.unibuc.essenza.support.ScanFixture;
+import ro.unibuc.essenza.support.TestVectors;
 
 /** The MockMvc calls play the role of scan-processor (Cojoacă), which isn't available yet. */
 class InternalScanAnalysisIntegrationTest extends IntegrationTest {
@@ -59,28 +62,37 @@ class InternalScanAnalysisIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void goodQualityPhotoLeavesProcessing() throws Exception {
+    void goodQualityPhotoWithEmptyCatalogIsNotFound() throws Exception {
         UUID id = givenProcessingScan();
 
-        callback(id, """
-                {"qualityIssues": [], "qualityScore": 310.0}
-                """).andExpect(status().isNoContent());
+        callback(id, goodPhoto()).andExpect(status().isNoContent());
 
-        // Sprint 1 placeholder until the recognition decision exists (Sprint 2).
         Scan scan = scans.findById(id).orElseThrow();
         assertThat(scan.getStatus()).isEqualTo(ScanStatus.NOT_FOUND);
         assertThat(scan.getQualityIssues()).isEmpty();
+        assertThat(scan.getQualityScore()).isEqualTo(310.0);
+        assertThat(scan.getTopScore()).isNull();
     }
 
     @Test
-    void acceptsEmbeddingWithModelVersion() throws Exception {
+    void goodQualityPhotoWithoutEmbeddingIsBadRequest() throws Exception {
         UUID id = givenProcessingScan();
 
-        callback(id, "{\"qualityIssues\": [], \"embedding\": " + vectorJson(1024)
-                + ", \"modelVersion\": \"clip-vitb32-v0\"}")
-                .andExpect(status().isNoContent());
+        callback(id, "{\"qualityIssues\": []}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
-        assertThat(scans.findById(id).orElseThrow().getStatus()).isEqualTo(ScanStatus.NOT_FOUND);
+        assertThat(scans.findById(id).orElseThrow().getStatus()).isEqualTo(ScanStatus.PROCESSING);
+    }
+
+    @Test
+    void callbackAfterTimeoutIsIgnored() throws Exception {
+        UUID id = givenProcessingScan();
+        new ScanFixture(jdbc).markTimedOut(id);  // mock of GET /scans/{id} marking it ERROR after 30 s
+
+        callback(id, "{\"qualityIssues\": [\"BLURRY\"]}").andExpect(status().isNoContent());
+
+        assertThat(scans.findById(id).orElseThrow().getStatus()).isEqualTo(ScanStatus.ERROR);
     }
 
     @Test
@@ -88,7 +100,7 @@ class InternalScanAnalysisIntegrationTest extends IntegrationTest {
         UUID id = givenProcessingScan();
         callback(id, "{\"qualityIssues\": [\"LOW_RESOLUTION\"]}").andExpect(status().isNoContent());
 
-        callback(id, "{\"qualityIssues\": []}").andExpect(status().isNoContent());
+        callback(id, goodPhoto()).andExpect(status().isNoContent());
 
         Scan scan = scans.findById(id).orElseThrow();
         assertThat(scan.getStatus()).isEqualTo(ScanStatus.REJECTED_QUALITY);
@@ -98,16 +110,19 @@ class InternalScanAnalysisIntegrationTest extends IntegrationTest {
     @Test
     void concurrentCallbacksChangeTheScanExactlyOnce() throws Exception {
         UUID id = givenProcessingScan();
+        String modelVersion = CatalogFixture.newModelVersion();
         int threads = 8;
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {
             List<Future<Outcome>> results = new ArrayList<>();
             for (int i = 0; i < threads; i++) {
-                List<QualityIssue> issues = i % 2 == 0 ? List.of(QualityIssue.BLURRY) : List.of();
+                ScanAnalysisRequest request = i % 2 == 0
+                        ? new ScanAnalysisRequest(List.of(QualityIssue.BLURRY), null, null, null)
+                        : new ScanAnalysisRequest(List.of(), null, TestVectors.query(), modelVersion);
                 Callable<Outcome> call = () -> {
                     start.await();
-                    return analysisService.applyAnalysis(id, new ScanAnalysisRequest(issues, null, null, null));
+                    return analysisService.applyAnalysis(id, request);
                 };
                 results.add(pool.submit(call));
             }
@@ -127,7 +142,7 @@ class InternalScanAnalysisIntegrationTest extends IntegrationTest {
 
     @Test
     void unknownScanIsNotFound() throws Exception {
-        callback(UUID.randomUUID(), "{\"qualityIssues\": []}")
+        callback(UUID.randomUUID(), "{\"qualityIssues\": [\"BLURRY\"]}")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
@@ -203,11 +218,8 @@ class InternalScanAnalysisIntegrationTest extends IntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
-    // Mock of POST /scans (Implementare 7, Apostol): a scan row in PROCESSING, inserted directly.
     private UUID givenProcessingScan() {
-        UUID id = UUID.randomUUID();
-        jdbc.update("insert into scan (id, image_key, status) values (?, ?, 'PROCESSING')", id, "uploads/" + id);
-        return id;
+        return new ScanFixture(jdbc).processing();
     }
 
     private ResultActions callback(UUID id, String json) throws Exception {
@@ -221,12 +233,15 @@ class InternalScanAnalysisIntegrationTest extends IntegrationTest {
         return ApiPaths.INTERNAL + "/scans/" + id + "/analysis";
     }
 
-    /** L2-normalized unit vector as JSON. */
     private static String vectorJson(int dimensions) {
-        StringBuilder json = new StringBuilder("[1.0");
-        for (int i = 1; i < dimensions; i++) {
-            json.append(",0.0");
-        }
-        return json.append(']').toString();
+        float[] vector = new float[dimensions];
+        vector[0] = 1;
+        return TestVectors.toJson(vector);
+    }
+
+    private static String goodPhoto() {
+        return "{\"qualityIssues\": [], \"qualityScore\": 310.0, \"embedding\": "
+                + TestVectors.toJson(TestVectors.query())
+                + ", \"modelVersion\": \"" + CatalogFixture.newModelVersion() + "\"}";
     }
 }

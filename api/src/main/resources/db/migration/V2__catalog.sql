@@ -31,15 +31,10 @@ CREATE TABLE perfume (
     rating_score  DOUBLE PRECISION,  -- Bayesian average, NULL until the first review
     rating_count  INTEGER      NOT NULL DEFAULT 0,
     longevity_avg DOUBLE PRECISION,
-    season_share  JSONB        NOT NULL DEFAULT '{}'::jsonb,  -- e.g. {"WINTER": 0.6, "AUTUMN": 0.4}
-    CONSTRAINT perfume_status_chk CHECK (status IN ('APPROVED', 'PENDING')),
-    CONSTRAINT perfume_release_year_chk CHECK (release_year BETWEEN 1700 AND 2100),
-    CONSTRAINT perfume_rating_score_chk CHECK (rating_score BETWEEN 1 AND 5),
-    CONSTRAINT perfume_rating_count_chk CHECK (rating_count >= 0),
-    CONSTRAINT perfume_longevity_avg_chk CHECK (longevity_avg BETWEEN 1 AND 5),
-    -- Two perfumes with the same brand and name and no concentration are still duplicates.
-    CONSTRAINT perfume_brand_name_concentration_uq UNIQUE NULLS NOT DISTINCT (brand_id, name, concentration)
+    season_share  JSONB        NOT NULL DEFAULT '{}'::jsonb  -- e.g. {"WINTER": 0.6, "AUTUMN": 0.4}
 );
+-- Not unique: the catalog has distinct perfumes sharing brand and name (men/women versions, reissues).
+CREATE INDEX perfume_brand_idx ON perfume (brand_id);
 CREATE INDEX perfume_name_trgm_idx ON perfume USING gin (name gin_trgm_ops);
 
 CREATE TABLE fragrance_note (

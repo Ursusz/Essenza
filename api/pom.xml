@@ -104,7 +104,13 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- TODO: JWT library (Sprint 3, auth), pgvector (Sprint 2, recognition decision) -->
+        <!-- Receives S3 ObjectCreated events in tests, standing in for the scan-processor Lambda trigger -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sqs</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- TODO: JWT library (Sprint 3, auth) -->
     </dependencies>
 
     <build>

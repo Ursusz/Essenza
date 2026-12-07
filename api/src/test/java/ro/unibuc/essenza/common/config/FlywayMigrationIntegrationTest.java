@@ -84,12 +84,15 @@ class FlywayMigrationIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void perfumeWithoutConcentrationIsUniquePerBrand() {
+    void allowsDistinctPerfumesWithTheSameBrandAndName() {
+        // e.g. Amway "Quixotic" for women and for men in the catalog CSV
         Long brandId = jdbc.queryForObject(
                 "insert into brand (name) values (?) returning id", Long.class, "Brand-" + UUID.randomUUID());
-        jdbc.update("insert into perfume (brand_id, name) values (?, 'Aqua')", brandId);
-        assertThatThrownBy(() -> jdbc.update("insert into perfume (brand_id, name) values (?, 'Aqua')", brandId))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update("insert into perfume (brand_id, name, release_year) values (?, 'Quixotic', 1781)", brandId);
+        jdbc.update("insert into perfume (brand_id, name) values (?, 'Quixotic')", brandId);
+
+        assertThat(jdbc.queryForObject("select count(*) from perfume where brand_id = ?", Integer.class, brandId))
+                .isEqualTo(2);
     }
 
     @Test

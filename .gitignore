@@ -32,3 +32,4 @@ venv/
 ingest/data/
 
 helper.ps1
+docs/perfumes.csv
