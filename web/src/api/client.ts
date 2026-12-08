@@ -34,6 +34,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(0, 'NETWORK', NETWORK_ERROR);
   }
 
+  // An expired or revoked token: drop the session, the guard sends the user to S01.
+  if (response.status === 401 && token) tokenStore.set(null);
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
   const text = await response.text();

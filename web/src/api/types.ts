@@ -71,3 +71,19 @@ export interface ScanRejection {
   scanId: string;
   status: ScanStatus;
 }
+
+export type Role = 'MEMBER' | 'INFLUENCER' | 'ADMIN';
+
+export interface User {
+  id: number;
+  email: string;
+  displayName: string;
+  role: Role;
+  xpTotal: number;
+}
+
+/** POST /auth/login and /auth/register (F-M01): a JWT for the Authorization header and the account. */
+export interface AuthResponse {
+  token: string;
+  user: User;
+}

@@ -247,3 +247,20 @@ a { color: var(--primary); text-decoration: none; }
 .perfume-actions .actions { padding-top: 0; margin-top: 0; }
 .scan-confirm { display: flex; flex-direction: column; gap: 6px; }
 .scan-confirm .actions { padding-top: 0; }
+
+/* S01 Autentificare */
+.login { justify-content: center; gap: 14px; padding: 24px 20px; }
+.login-brand { text-align: center; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+.logo.big { font-size: 2rem; }
+.center-chips { justify-content: center; }
+.form { display: flex; flex-direction: column; gap: 12px; }
+.form label { display: flex; flex-direction: column; gap: 4px; }
+.field-error { color: var(--danger); }
+.divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.85rem; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* S11 Profil (minimal until Sprint 4) */
+.profile { align-items: center; text-align: center; }
+.avatar.large { width: 84px; height: 84px; }
+.tag { display: inline-block; padding: 1px 8px; border: 1px solid var(--primary); border-radius: 999px; color: var(--primary); font-size: 0.72rem; background: var(--primary-soft); }
