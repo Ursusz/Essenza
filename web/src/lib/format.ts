@@ -44,3 +44,9 @@ export function formatDate(iso: string): string {
     ? ''
     : date.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+export const WARDROBE_TABS: { status: 'OWNED' | 'WISHLIST' | 'TESTED'; label: string; single: string }[] = [
+  { status: 'OWNED', label: 'Deținute', single: 'Deținut' },
+  { status: 'WISHLIST', label: 'Dorite', single: 'Dorit' },
+  { status: 'TESTED', label: 'Testate', single: 'Testat' },
+];

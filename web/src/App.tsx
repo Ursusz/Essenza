@@ -12,6 +12,7 @@ import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import ReviewsPage from './pages/ReviewsPage';
 import WriteReviewPage from './pages/WriteReviewPage';
+import WardrobePage from './pages/WardrobePage';
 
 /** S01–S06, S13–S15 are public; S07–S12 and S17 need an account (design report, 5.1). */
 export function AppRoutes() {
@@ -20,7 +21,7 @@ export function AppRoutes() {
       <Route element={<TabLayout />}>
         <Route index element={<HomePage />} />
         <Route path="articles" element={<ComingSoonPage title="Articole" />} />
-        <Route path="wardrobe" element={<RequireAuth><ComingSoonPage title="Garderoba mea" /></RequireAuth>} />
+        <Route path="wardrobe" element={<RequireAuth><WardrobePage /></RequireAuth>} />
         <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
       </Route>
       <Route element={<FlowLayout />}>

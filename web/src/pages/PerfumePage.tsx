@@ -8,6 +8,7 @@ import { ApiError } from '../api/client';
 import { TopBar } from '../components/TopBar';
 import { Spinner } from '../components/Spinner';
 import { Stars } from '../components/Stars';
+import { AddToWardrobe } from '../components/AddToWardrobe';
 import { formatScore, LONGEVITY_LABELS, longevityStep, perfumeSubtitle, SEASON_LABELS } from '../lib/format';
 
 /** S05 Fișa parfumului (F-G03): community data instead of marketing copy. */
@@ -137,9 +138,7 @@ function PerfumeActions({ perfume }: { perfume: PerfumeDetail }) {
   return (
     <section className="perfume-actions">
       <div className="actions row">
-        <Link className="btn" to="/wardrobe">
-          + Garderobă
-        </Link>
+        <AddToWardrobe perfumeId={perfume.id} />
         <Link className="btn primary" to={`/perfumes/${perfume.id}/reviews/new`}>
           Scrie recenzie
         </Link>
