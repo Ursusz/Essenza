@@ -264,3 +264,39 @@ a { color: var(--primary); text-decoration: none; }
 .profile { align-items: center; text-align: center; }
 .avatar.large { width: 84px; height: 84px; }
 .tag { display: inline-block; padding: 1px 8px; border: 1px solid var(--primary); border-radius: 999px; color: var(--primary); font-size: 0.72rem; background: var(--primary-soft); }
+
+/* S06 Recenzii */
+.reviews-summary { display: flex; align-items: center; gap: 10px; }
+.score.big { font-size: 1.8rem; }
+.push-right { margin-left: auto; }
+.reviews { list-style: none; margin: 0; padding: 0 0 64px; display: flex; flex-direction: column; gap: 10px; }
+.review-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.review-head { display: flex; align-items: center; gap: 10px; }
+.review-author { flex: 1; display: flex; flex-direction: column; }
+.review-author .tag { margin-left: 6px; vertical-align: middle; }
+.review-body { display: flex; gap: 10px; align-items: flex-start; }
+.review-body p { margin: 0; flex: 1; font-size: 0.92rem; line-height: 1.45; white-space: pre-line; }
+.review-body img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+.fab-pill {
+  position: fixed;
+  bottom: 20px;
+  right: max(16px, calc(50% - 240px + 16px));
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* S07 Scrie recenzie */
+.review-form fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.review-form legend { font-weight: 700; margin-bottom: 6px; }
+.chips.segmented .chip { border-radius: 6px; padding: 6px 10px; }
+.textarea-box { position: relative; }
+.textarea-box textarea { resize: vertical; padding-bottom: 24px; }
+.counter { position: absolute; right: 10px; bottom: 8px; color: var(--muted); font-size: 0.75rem; }
+.counter.done { color: var(--success); }
+.photo-pick { display: flex; align-items: center; gap: 10px; }
+.photo-pick img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.dashed-button { padding: 14px 20px; border: 1.5px dashed var(--muted); border-radius: 8px; background: none; cursor: pointer; }

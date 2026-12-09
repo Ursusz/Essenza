@@ -87,3 +87,51 @@ export interface AuthResponse {
   token: string;
   user: User;
 }
+
+export interface ReviewAuthor {
+  id: number;
+  displayName: string;
+  level: number | null;
+  /** Read from the author's current role when the list is served (F-I01). */
+  influencer: boolean;
+}
+
+export interface Review {
+  id: number;
+  author: ReviewAuthor;
+  rating: number;
+  longevity: number;
+  seasons: Season[];
+  body: string | null;
+  photoUrl: string | null;
+  createdAt: string;
+}
+
+export interface NewReview {
+  rating: number;
+  longevity: number;
+  seasons: Season[];
+  body: string;
+}
+
+/** 201 of POST /perfumes/{id}/reviews (design report, 8.3). */
+export interface ReviewCreated {
+  review: Review;
+  xpAwarded: number;
+  level: number | null;
+  newBadges: string[];
+}
+
+export type WardrobeStatus = 'OWNED' | 'WISHLIST' | 'TESTED';
+
+export interface WardrobeItem {
+  perfume: PerfumeSummary;
+  status: WardrobeStatus;
+  addedAt: string;
+}
+
+/** PUT /wardrobe/{perfumeId}: only the first addition of a perfume earns XP (design report, 8.5). */
+export interface WardrobeUpdate {
+  item: WardrobeItem;
+  xpAwarded: number;
+}

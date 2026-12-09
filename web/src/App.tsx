@@ -10,6 +10,8 @@ import PerfumePage from './pages/PerfumePage';
 import SearchPage from './pages/SearchPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
+import ReviewsPage from './pages/ReviewsPage';
+import WriteReviewPage from './pages/WriteReviewPage';
 
 /** S01–S06, S13–S15 are public; S07–S12 and S17 need an account (design report, 5.1). */
 export function AppRoutes() {
@@ -27,10 +29,10 @@ export function AppRoutes() {
         <Route path="scan/:scanId" element={<ScanResultPage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="perfumes/:perfumeId" element={<PerfumePage />} />
-        <Route path="perfumes/:perfumeId/reviews" element={<ComingSoonPage title="Recenzii" withBack />} />
+        <Route path="perfumes/:perfumeId/reviews" element={<ReviewsPage />} />
         <Route
           path="perfumes/:perfumeId/reviews/new"
-          element={<RequireAuth><ComingSoonPage title="Scrie recenzie" withBack /></RequireAuth>}
+          element={<RequireAuth><WriteReviewPage /></RequireAuth>}
         />
         <Route
           path="perfumes/:perfumeId/authenticity"

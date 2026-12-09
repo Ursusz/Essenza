@@ -37,3 +37,10 @@ export function longevityStep(average: number | null | undefined): number | null
 export function perfumeSubtitle(p: { brand: string; concentration: string | null }, year?: number | null): string {
   return [p.brand, p.concentration, year].filter(Boolean).join(' · ');
 }
+
+export function formatDate(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' });
+}
