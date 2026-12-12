@@ -34,8 +34,8 @@ CROP_MARGIN = 0.08
 # Recognition parameters mirrored from api/src/main/resources/application.yml, used by the offline tools.
 NEIGHBOURS = 20
 TAU_HIGH = 0.85
-TAU_LOW = 0.60
-DELTA = 0.05
+TAU_LOW = 0.62
+DELTA = 0.02
 
 
 def device() -> str:

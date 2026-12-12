@@ -42,11 +42,12 @@ essenza:
     access-key-id: ${AWS_ACCESS_KEY_ID:test}
     secret-access-key: ${AWS_SECRET_ACCESS_KEY:test}
     bucket: ${S3_BUCKET:essenza-images}
-  # Initial values from the design report, Table 3.1; to be calibrated on test photos.
+  # Calibrated on 82 real photos (57 of catalog perfumes, 25 of perfumes/objects not in the catalog):
+  # no wrong MATCHED, every photo with its perfume in the top 3 stays at least AMBIGUOUS.
   scan:
     neighbours: 20
     tau-high: 0.85
-    tau-low: 0.60
-    delta: 0.05
+    tau-low: 0.62
+    delta: 0.02
     processing-timeout-seconds: 30
     embedding-dimensions: 1024
