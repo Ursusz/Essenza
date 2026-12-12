@@ -1,27 +1,27 @@
 # Setul de date al catalogului
 
-CSV-urile sunt în git. Pozele (`images/`, aproximativ 13 GB) nu se urcă în git: sunt ale
-Fragrantica, iar repo-ul este public. Fiecare le descarcă local (aproximativ 3,5 ore):
+Datele nu sunt în git (pozele sunt ale Fragrantica, iar repo-ul este public). Se iau de pe
+Google Drive-ul echipei: se dezarhivează în acest folder, astfel încât să existe
+`dataset/perfumes.csv` și `dataset/images/`.
+
+Alternativ, setul se poate reface de la zero (aproximativ 3,5 ore, din cauza pozelor):
 
 ```
-python3 ingest/ingest/dataset.py images
-python3 ingest/ingest/dataset.py build
+python3 ingest/ingest/dataset.py all
 ```
 
-`python3 ingest/ingest/dataset.py all` refă tot setul, inclusiv descărcarea de pe Kaggle.
 Descărcarea pozelor se poate întrerupe și relua: pozele existente sunt sărite.
 
 ## Structura
 
 ```
 dataset/
-├── kaggle/
-│   ├── fra_cleaned.csv     24.063 parfumuri cu piramida completă (cp1252, separator ;)
-│   └── fra_perfumes.csv    70.103 parfumuri, date brute, cu descriere (UTF-8)
-├── images/{id}.png         poza parfumului, PNG cu fundal transparent
-├── images_missing.txt      ID-urile pentru care serverul a răspuns 404
-└── perfumes.csv            tabelul care leagă fiecare parfum de poza lui
+├── perfumes.csv            tabelul care leagă fiecare parfum de poza lui
+└── images/{id}.png         poza parfumului, PNG cu fundal transparent (24.062 de poze)
 ```
+
+La refacerea setului cu scriptul mai apar `kaggle/` (CSV-urile originale de pe Kaggle),
+`images_missing.txt` (ID-urile pentru care serverul a răspuns 404) și log-ul descărcării.
 
 `{id}` este ID-ul Fragrantica din URL-ul parfumului
 (`.../perfume/Chanel/Coco-Mademoiselle-611.html` → `611`).
