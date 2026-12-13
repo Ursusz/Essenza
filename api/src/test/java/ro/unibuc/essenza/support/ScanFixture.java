@@ -4,7 +4,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import ro.unibuc.essenza.scan.domain.ScanStatus;
 
-/** Inserts scans directly; the PROCESSING one is a mock of POST /scans (Implementare 7, Apostol). */
+/** Inserts scans directly, without a photo in S3 (POST /scans is covered by ScanUploadIntegrationTest). */
 public final class ScanFixture {
 
     private final JdbcTemplate jdbc;

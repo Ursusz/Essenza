@@ -40,5 +40,7 @@ public abstract class IntegrationTest {
                 () -> "http://" + FLOCI.getHost() + ":" + FLOCI.getMappedPort(4566));
         registry.add("essenza.aws.bucket", () -> BUCKET);
         registry.add("essenza.security.internal-secret", () -> INTERNAL_SECRET);
+        // No scan-processor function exists in the test Floci.
+        registry.add("essenza.warmup.enabled", () -> false);
     }
 }

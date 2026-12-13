@@ -6,6 +6,7 @@ name: essenza
 services:
   web:
     build: ./web
+    restart: unless-stopped
     ports:
       - "8443:8443"
     volumes:
@@ -16,6 +17,7 @@ services:
 
   api:
     build: ./api
+    restart: unless-stopped
     env_file: .env
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
@@ -30,6 +32,7 @@ services:
 
   db:
     image: pgvector/pgvector:pg16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -42,8 +45,9 @@ services:
       retries: 10
     networks: [essenza-net]
 
-  floci:
+    floci:
     image: floci/floci:latest
+    restart: unless-stopped
     environment:
       # Lambda containers reach Floci as http://floci:4566 (injected as AWS_ENDPOINT_URL)
       # and the api as http://api:8080, on the same network.
