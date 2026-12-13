@@ -71,6 +71,26 @@ def load_catalog(conn: psycopg.Connection, perfumes: list[CatalogPerfume], ids: 
     return {"perfumes": new_perfumes, "images": new_images, "without_image": skipped}
 
 
+def load_catalog_without_embeddings(conn: psycopg.Connection, perfumes: list[CatalogPerfume]) -> int:
+    """Catalog rows only (search, perfume pages, reviews); such perfumes can't be recognized from a photo.
+
+    Perfumes are matched by brand and name, so the run can be repeated. Don't mix with a full run
+    afterwards: that one finds perfumes through their image rows and would add these a second time.
+    """
+    known = {(brand.lower(), name.lower()) for brand, name in
+             conn.execute("SELECT b.name, p.name FROM perfume p JOIN brand b ON b.id = p.brand_id")}
+    todo = [p for p in perfumes if (p.brand.lower(), p.name[:200].lower()) not in known]
+    log.info("%d perfumes already loaded, %d to load", len(perfumes) - len(todo), len(todo))
+    brands = upsert_names(conn, "brand", {p.brand: p.row.get("country", "").strip()[:60] or None for p in todo})
+    notes = upsert_names(conn, "fragrance_note", {name: None for p in todo for name, _ in perfume_notes(p)})
+    for start in range(0, len(todo), BATCH):
+        with conn.transaction(), conn.cursor() as cursor:
+            for perfume in todo[start:start + BATCH]:
+                insert_perfume(cursor, perfume, brands[perfume.brand], notes)
+        log.info("%d/%d perfumes loaded", min(start + BATCH, len(todo)), len(todo))
+    return len(todo)
+
+
 def existing_perfumes(conn, model_version: str) -> tuple[dict[int, int], set[int]]:
     """Fragrantica id -> perfume id for every loaded perfume, and the ids that have this model's embedding."""
     loaded, embedded = {}, set()

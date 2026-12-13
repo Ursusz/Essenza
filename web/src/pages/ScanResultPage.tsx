@@ -33,7 +33,7 @@ export default function ScanResultPage() {
     title = 'Care este parfumul tău?';
     body = <CandidateList scan={scan} onChange={setScan} />;
   } else if (scan.status === 'NOT_FOUND') {
-    body = <NotRecognized />;
+    body = <NotRecognized scanId={scan.scanId} />;
   } else {
     body = (
       <ErrorState

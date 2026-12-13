@@ -7,7 +7,11 @@ Pregatirea mediului inainte de prezentare (PoC local, Raport de proiectare, sect
 - [ ] `git pull` pe ramura de demonstratie; `docker compose build` fara erori.
 - [ ] `docker compose --profile build build scan-processor` (imaginea functiei Lambda).
 - [ ] `.env` complet (pornind de la `.env.example`), `INTERNAL_API_SECRET` setat, `SCAN_WARMUP_ENABLED=true`.
-- [ ] Catalogul este incarcat: `docker compose --profile tools run --rm ingest`.
+- [ ] Catalogul este incarcat: `docker compose --profile tools run --rm ingest` (cu `--upload-images`
+      ca fisele si listele sa aiba pozele parfumurilor).
+- [ ] In `.env`: `ADMIN_EMAILS=<e-mailul contului de admin>` si, pentru date de comunitate,
+      `DEMO_SEED=true` (o singura data creeaza 8 membri `demo-<nume>@essenza.local`, parola `essenza-demo`,
+      cu recenzii, garderobe, influenceri si 2 articole).
 - [ ] Modelul este in volumul `model-cache` (prima rulare il descarca; fara internet la prezentare nu se mai poate).
 - [ ] 3–4 flacoane de test la indemana: unul recunoscut sigur, unul cu candidati, unul care nu e in catalog.
 
@@ -38,6 +42,11 @@ Pregatirea mediului inainte de prezentare (PoC local, Raport de proiectare, sect
 4. Flacon necunoscut → „Nu l-am recunoscut” (S04c) → cautare manuala (S13).
 5. Recenzii (S06) cu influencerii primii si filtrul pe sezon → scrie o recenzie (S07).
 6. Adauga in garderoba din S05 → Garderoba (S10), taburile Detinute / Dorite / Testate.
+7. Profil (S11): nivel, XP, insigne → Misiuni (S17) → Clasament (S12), comutatorul Saptamana / Luna / Total.
+8. Articole (S14) → un articol (S15); cu un cont de influencer, „Scrie articol” (S16).
+9. Parfum negasit (S04c) → „Propune adaugarea parfumului” → cont de admin: Profil → Administrare →
+   Cereri de parfumuri → Aproba; parfumul apare apoi la cautare.
+10. Moderare: un membru raporteaza o recenzie (S06) → admin: Administrare → Moderare → Ascunde.
 
 ## Daca ceva nu merge
 

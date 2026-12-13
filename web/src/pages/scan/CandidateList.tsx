@@ -24,7 +24,7 @@ export function CandidateList({ scan, onChange }: Props) {
       const confirmation = await confirmScan(scan.scanId, perfumeId);
       navigate(`/perfumes/${perfumeId}?scan=${scan.scanId}`, {
         replace: true,
-        state: { xpAwarded: confirmation.xpAwarded },
+        state: { rewards: confirmation },
       });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Alegerea nu a putut fi salvată.');

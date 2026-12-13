@@ -1,6 +1,7 @@
 package ro.unibuc.essenza.scan.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 import ro.unibuc.essenza.auth.service.CurrentUser;
 import ro.unibuc.essenza.common.exception.ApiException;
 import ro.unibuc.essenza.common.exception.NotFoundException;
+import ro.unibuc.essenza.gamification.domain.BadgeMetric;
+import ro.unibuc.essenza.gamification.domain.XpType;
+import ro.unibuc.essenza.gamification.dto.RewardSummary;
+import ro.unibuc.essenza.gamification.service.GamificationService;
+import ro.unibuc.essenza.gamification.service.Rewards;
 import ro.unibuc.essenza.scan.domain.Scan;
 import ro.unibuc.essenza.scan.domain.ScanStatus;
 import ro.unibuc.essenza.scan.dto.ScanConfirmationResponse;
@@ -23,13 +29,15 @@ public class ScanResultService {
     private final ScanRepository scanRepository;
     private final ScanCandidateRepository candidateRepository;
     private final CurrentUser currentUser;
+    private final GamificationService gamification;
     private final Clock clock;
 
     public ScanResultService(ScanRepository scanRepository, ScanCandidateRepository candidateRepository,
-                             CurrentUser currentUser, Clock clock) {
+                             CurrentUser currentUser, GamificationService gamification, Clock clock) {
         this.scanRepository = scanRepository;
         this.candidateRepository = candidateRepository;
         this.currentUser = currentUser;
+        this.gamification = gamification;
         this.clock = clock;
     }
 
@@ -45,13 +53,22 @@ public class ScanResultService {
         }
 
         long perfumeId = resolvePerfume(scan, chosenPerfumeId);
-        if (scanRepository.confirm(scanId, perfumeId, clock.instant()) == 0) {
+        Instant confirmedAt = clock.instant();
+        if (scanRepository.confirm(scanId, perfumeId, confirmedAt) == 0) {
             // Another request changed the scan between our read and the update.
             return alreadyConfirmed(findScan(scanId), perfumeId);
         }
-        // TODO SPRINT 4 (Implementare 11 - XP): for member scans, award SCAN_CONFIRM through the
-        // gamification core (Implementare 16, Apostol) in this transaction, then evaluate badges and quests.
-        return new ScanConfirmationResponse(scanId, ScanStatus.CONFIRMED, perfumeId, 0);
+        Long userId = scan.getUserId();
+        if (userId == null) {
+            // Anonymous scans earn nothing, even when a member confirms them (design report 3.5, step 1).
+            return ScanConfirmationResponse.of(scanId, perfumeId, RewardSummary.none());
+        }
+        // Once per perfume and day, at most 5 a day; the scan badges are evaluated even when that gives 0 XP.
+        Rewards rewards = new Rewards();
+        gamification.award(rewards, userId, XpType.SCAN_CONFIRM, GamificationService.REF_PERFUME, perfumeId,
+                confirmedAt);
+        gamification.evaluateBadges(rewards, userId, BadgeMetric.SCAN);
+        return ScanConfirmationResponse.of(scanId, perfumeId, gamification.summary(rewards, userId));
     }
 
     @Transactional
@@ -89,7 +106,7 @@ public class ScanResultService {
         if (scan.getStatus() != ScanStatus.CONFIRMED || !samePerfume) {
             throw invalidState(scan);
         }
-        return new ScanConfirmationResponse(scan.getId(), ScanStatus.CONFIRMED, scan.getMatchedPerfumeId(), 0);
+        return ScanConfirmationResponse.of(scan.getId(), scan.getMatchedPerfumeId(), RewardSummary.none());
     }
 
     private Scan findOwnedScan(UUID scanId) {

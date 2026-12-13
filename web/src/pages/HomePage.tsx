@@ -46,6 +46,8 @@ export default function HomePage() {
       <div className="shortcuts">
         <Link to="/wardrobe" className="shortcut">Garderoba mea</Link>
         <Link to="/leaderboard" className="shortcut">Clasament</Link>
+        <Link to="/quests" className="shortcut">Misiuni</Link>
+        <Link to="/search" className="shortcut">Căutare manuală</Link>
       </div>
 
       <h2 className="section-title">Cum funcționează</h2>
