@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "essenza-ml"
+version = "0.1.0"
+description = "Shared image code for scan-processor and ingest: quality check, bottle crop, embeddings."
+requires-python = ">=3.11"
+# torch and torchvision are installed separately (CPU wheels in the Docker images).
+dependencies = [
+    "numpy",
+    "pillow",
+    "opencv-python-headless",
+    "timm",
+    "transformers",
+]
+
+[tool.setuptools]
+packages = ["essenza_ml"]

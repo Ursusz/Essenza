@@ -1,12 +1,7 @@
-# Jobul de ingestie a catalogului (CD-03)
-requests
-beautifulsoup4
-pandas
+# Jobul de ingestie a catalogului (CD-03).
+# torch și torchvision se instalează separat în Dockerfile, din indexul PyTorch CPU.
+# Pachetul comun ml/ (essenza_ml) aduce timm, transformers, opencv-python-headless, numpy, pillow:
+# același cod și aceeași versiune de model ca scan-processor.
 psycopg[binary]
 pgvector
 boto3
-# același model ca scan-processor (aceeași model_version)
-torch
-torchvision
-open_clip_torch
-pillow
