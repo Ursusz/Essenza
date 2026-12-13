@@ -42,12 +42,13 @@ essenza:
     access-key-id: ${AWS_ACCESS_KEY_ID:test}
     secret-access-key: ${AWS_SECRET_ACCESS_KEY:test}
     bucket: ${S3_BUCKET:essenza-images}
-  # Calibrated on 82 real photos (57 of catalog perfumes, 25 of perfumes/objects not in the catalog):
-  # no wrong MATCHED, every photo with its perfume in the top 3 stays at least AMBIGUOUS.
+  # Calibrated for MODEL_VERSION siglip2-l16-384-v1 on 281 real dev photos (98% target precision on
+  # MATCHED, negatives counted as wrong). On the 82 held-out test photos: 21 MATCHED, 0 wrong perfumes,
+  # 1 absent flanker matched to its base perfume; 15 of 25 negatives NOT_FOUND.
   scan:
     neighbours: 20
-    tau-high: 0.85
-    tau-low: 0.62
+    tau-high: 0.84
+    tau-low: 0.83
     delta: 0.02
     processing-timeout-seconds: 30
     embedding-dimensions: 1024

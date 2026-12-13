@@ -39,8 +39,8 @@ CROP_MARGIN = 0.08
 
 # Recognition parameters mirrored from api/src/main/resources/application.yml, used by the offline tools.
 NEIGHBOURS = 20
-TAU_HIGH = 0.85
-TAU_LOW = 0.62
+TAU_HIGH = 0.84
+TAU_LOW = 0.83
 DELTA = 0.02
 
 
