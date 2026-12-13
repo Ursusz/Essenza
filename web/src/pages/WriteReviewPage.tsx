@@ -52,7 +52,7 @@ export default function WriteReviewPage() {
     setError(null);
     try {
       const created = await publishReview(perfumeId, { rating, longevity, seasons, body: body.trim() }, photo);
-      navigate(`/perfumes/${perfumeId}/reviews`, { replace: true, state: { xpAwarded: created.xpAwarded } });
+      navigate(`/perfumes/${perfumeId}/reviews`, { replace: true, state: { rewards: created } });
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) setError('Ai scris deja o recenzie pentru acest parfum.');
       else setError(err instanceof ApiError ? err.message : 'Recenzia nu a putut fi publicată.');

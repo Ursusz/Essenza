@@ -6,6 +6,7 @@ import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { loginPath } from '../auth/RequireAuth';
 import { WARDROBE_TABS } from '../lib/format';
+import { RewardExtras } from './RewardNotice';
 
 /** "+ Garderobă" on S05: a visitor goes to S01 first and comes back to the perfume page. */
 export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
@@ -13,7 +14,7 @@ export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState<{ status: WardrobeStatus; xp: number } | null>(null);
+  const [saved, setSaved] = useState<{ status: WardrobeStatus; xp: number; badges: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,8 +30,8 @@ export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
     setBusy(true);
     setError(null);
     try {
-      const { xpAwarded } = await putWardrobeItem(perfumeId, status);
-      setSaved({ status, xp: xpAwarded });
+      const { xpAwarded, newBadges } = await putWardrobeItem(perfumeId, status);
+      setSaved({ status, xp: xpAwarded, badges: newBadges ?? [] });
       setOpen(false);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Parfumul nu a putut fi adăugat.');
@@ -59,6 +60,7 @@ export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
           +{saved.xp} XP
         </small>
       )}
+      {saved && <RewardExtras rewards={{ newBadges: saved.badges }} />}
       {error && (
         <small className="field-error" role="alert">
           {error}

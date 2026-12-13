@@ -1,6 +1,6 @@
 import { TopBar } from '../components/TopBar';
 
-/** Screens planned for later sprints (articles, profile, leaderboard). */
+/** Screens planned for later sprints (authenticity check). */
 export default function ComingSoonPage({ title, withBack = false }: { title: string; withBack?: boolean }) {
   return (
     <>

@@ -50,3 +50,8 @@ export const WARDROBE_TABS: { status: 'OWNED' | 'WISHLIST' | 'TESTED'; label: st
   { status: 'WISHLIST', label: 'Dorite', single: 'Dorit' },
   { status: 'TESTED', label: 'Testate', single: 'Testat' },
 ];
+
+export const ARTICLE_KIND_LABELS: Record<'SEASON_PICKS' | 'PERFUME_REVIEW', string> = {
+  SEASON_PICKS: 'Recomandări pe sezon',
+  PERFUME_REVIEW: 'Prezentare parfum',
+};

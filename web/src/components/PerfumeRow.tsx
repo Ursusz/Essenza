@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { PerfumeSummary } from '../api/types';
 import { perfumeSubtitle } from '../lib/format';
+import { PerfumeImage } from './PerfumeImage';
 
 interface Props {
   perfume: PerfumeSummary;
@@ -17,7 +18,7 @@ interface Props {
 export function PerfumeRow({ perfume, to, onClick, aside, detail, selected, disabled }: Props) {
   const body = (
     <>
-      <span className="photo-placeholder small" aria-hidden="true" />
+      <PerfumeImage perfumeId={perfume.id} size="small" />
       <span className="perfume-row-text">
         <strong>{perfume.name}</strong>
         <small className="muted">{perfumeSubtitle(perfume)}</small>

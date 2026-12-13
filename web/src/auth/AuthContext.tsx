@@ -9,6 +9,8 @@ interface AuthState {
   isMember: boolean;
   signIn: (response: AuthResponse) => void;
   signOut: () => void;
+  /** Keeps the stored account in step with the server (role and XP change over time). */
+  updateUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -47,7 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => tokenStore.set(null), []);
 
-  const value = useMemo(() => ({ user, isMember: user !== null, signIn, signOut }), [user, signIn, signOut]);
+  const updateUser = useCallback((next: User) => {
+    if (!tokenStore.get()) return;
+    localStorage.setItem(USER_KEY, JSON.stringify(next));
+    setUser(next);
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, isMember: user !== null, signIn, signOut, updateUser }),
+    [user, signIn, signOut, updateUser],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { searchPerfumes } from '../api/perfumes';
 import type { PerfumeSummary } from '../api/types';
 import { ApiError } from '../api/client';
@@ -88,6 +88,12 @@ export default function SearchPage() {
               ))}
             </div>
           </>
+        )}
+        {!loading && results?.length === 0 && (
+          <p className="muted center">
+            Nu îl găsești?{' '}
+            <Link to={`/perfume-requests/new?name=${encodeURIComponent(query.trim())}`}>Propune adăugarea lui</Link>
+          </p>
         )}
         {!loading && !results && !error && (
           <p className="muted center">Scrie cel puțin {MIN_LENGTH} litere din numele parfumului sau al brandului.</p>

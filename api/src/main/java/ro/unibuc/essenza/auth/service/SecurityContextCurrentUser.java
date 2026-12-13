@@ -5,7 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-// TODO SPRINT 3 (Implementare 5): the JWT filter will authenticate members with their id as principal.
+/** Reads the member id that {@link JwtAuthenticationFilter} puts in the security context. */
 @Component
 public class SecurityContextCurrentUser implements CurrentUser {
 
