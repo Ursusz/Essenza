@@ -57,13 +57,13 @@ Aplicatia: `https://<IP>:8443`.
 ## Recunoașterea parfumului
 
 Poza → detectarea sticlei (OWL-ViT, „a photo of a perfume bottle”) → crop pe sticlă, pătrat cu
-fundal alb → embedding OpenCLIP ViT-L/14 (768 de valori, completate cu zerouri până la 1024) →
+fundal alb → embedding SigLIP2 ViT-L/16, 384 px (1024 de valori; doar partea de imagine, din timm) →
 similaritate cosinus cu imaginile catalogului (pgvector, în API). Pozele din catalog trec prin
 același cod (`ml/essenza_ml`): crop după transparență, fundal alb.
 
 ```
 python3.12 -m venv .venv && .venv/bin/pip install torch torchvision -e ml pytest
-.venv/bin/python -m essenza_ml embed-catalog             # dataset/embeddings/clip-vitl14-v0.npz (~10-20 min pe Apple MPS)
+.venv/bin/python -m essenza_ml embed-catalog --half      # dataset/embeddings/siglip2-l16-384-v1.npz (~16 min pe Apple MPS)
 .venv/bin/python -m essenza_ml search poza.jpg           # ce ar răspunde scanarea, fără Docker
 .venv/bin/python -m essenza_ml calibrate etichete.csv    # top-1/top-3 și pragurile propuse pe un set de test
 infra/scan-photo.sh poza.jpg                             # tot fluxul prin Docker (S3, Lambda, API)

@@ -91,7 +91,7 @@ class _CatalogImages(Dataset):
             return perfume.fragrantica_id, tensor, True
         except Exception as error:  # a corrupt file must not stop 24k images
             log.warning("Skipping image %s: %s", perfume.image_path, error)
-            return perfume.fragrantica_id, torch.zeros(3, 224, 224), False
+            return perfume.fragrantica_id, torch.zeros(3, config.IMAGE_SIZE, config.IMAGE_SIZE), False
 
 
 def embed_catalog(perfumes: list[CatalogPerfume], cache: Path, embedder: Embedder | None = None,

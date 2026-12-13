@@ -1,6 +1,6 @@
 """Offline tools for the visual search. Run from the repository root:
 
-    python -m essenza_ml embed-catalog [--limit N]       # dataset/embeddings/{model_version}.npz
+    python -m essenza_ml embed-catalog [--half] [--limit N]  # dataset/embeddings/{model_version}.npz
     python -m essenza_ml search PHOTO [PHOTO ...]        # what the scan pipeline would answer
     python -m essenza_ml calibrate LABELS.csv            # accuracy and thresholds on a test set
 
@@ -33,6 +33,8 @@ def main() -> None:
     embed.add_argument("--limit", type=int)
     embed.add_argument("--batch-size", type=int, default=64)
     embed.add_argument("--workers", type=int)
+    embed.add_argument("--half", action="store_true",
+                       help="float16 on a GPU/MPS: about 3x faster, cosine >= 0.9999 against float32")
 
     search = commands.add_parser("search", help="run the scan pipeline on photos")
     search.add_argument("photos", nargs="+", type=Path)
@@ -57,9 +59,12 @@ def add_threshold_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run_embed(args) -> None:
+    from .embedding import Embedder
+
     perfumes = read_catalog(args.dataset_dir, args.limit)
-    ids, _ = embed_catalog(perfumes, cache_path(args.dataset_dir), batch_size=args.batch_size,
-                           workers=args.workers)
+    embedder = Embedder(config.device(), half=args.half)
+    ids, _ = embed_catalog(perfumes, cache_path(args.dataset_dir), embedder=embedder,
+                           batch_size=args.batch_size, workers=args.workers)
     print(f"{len(ids)} catalog embeddings in {cache_path(args.dataset_dir)}")
 
 
@@ -138,8 +143,8 @@ def run_calibrate(args) -> None:
 
 
 def propose_thresholds(rows, target_precision: float) -> None:
-    """tau_high and delta: most correct MATCHED results with precision >= target;
-    tau_low: best split between photos whose perfume is in the top 3 and the other photos."""
+    """tau_high and delta: most correct MATCHED results with precision >= target (on a tie, the higher
+    tau_high); tau_low: best split between photos whose perfume is in the top 3 and the other photos."""
     best = None
     for tau_high in np.arange(0.50, 1.0, 0.01):
         for delta in np.arange(0.0, 0.21, 0.01):
@@ -148,7 +153,8 @@ def propose_thresholds(rows, target_precision: float) -> None:
                 continue
             correct = sum(r[2].candidates[0].fragrantica_id == r[1] for r in matched)
             precision = correct / len(matched)
-            if precision >= target_precision and (best is None or correct > best[0]):
+            if precision >= target_precision and (best is None or correct > best[0]
+                                                  or (correct == best[0] and tau_high > best[1])):
                 best = (correct, round(float(tau_high), 2), round(float(delta), 2), precision)
 
     findable = [r[2].top for r in rows if r[1] in [c.fragrantica_id for c in r[2].candidates]]

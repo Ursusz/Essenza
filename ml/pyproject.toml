@@ -12,7 +12,7 @@ dependencies = [
     "numpy",
     "pillow",
     "opencv-python-headless",
-    "open_clip_torch",
+    "timm",
     "transformers",
 ]
 
