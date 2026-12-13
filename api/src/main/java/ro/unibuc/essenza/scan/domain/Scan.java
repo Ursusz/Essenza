@@ -14,7 +14,6 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 // The user is kept as a plain id: the scan module doesn't touch the auth module's tables.
-// TODO (Implementare 7, Apostol): creating a scan in PROCESSING belongs to POST /scans.
 @Entity
 @Table(name = "scan")
 public class Scan {
@@ -52,6 +51,15 @@ public class Scan {
     private Instant confirmedAt;
 
     protected Scan() {
+    }
+
+    /** A new scan, registered before its photo is uploaded (design report, 3.2, stage 1). */
+    public Scan(UUID id, Long userId, String imageKey, Instant createdAt) {
+        this.id = id;
+        this.userId = userId;
+        this.imageKey = imageKey;
+        this.status = ScanStatus.PROCESSING;
+        this.createdAt = createdAt;
     }
 
     public UUID getId() {

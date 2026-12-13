@@ -22,6 +22,7 @@ public abstract class IntegrationTest {
 
     protected static final String INTERNAL_SECRET = "test-internal-secret";
     protected static final String BUCKET = "essenza-images-test";
+    protected static final String ADMIN_EMAIL = "admin@essenza.test";
 
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
             DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
@@ -40,5 +41,8 @@ public abstract class IntegrationTest {
                 () -> "http://" + FLOCI.getHost() + ":" + FLOCI.getMappedPort(4566));
         registry.add("essenza.aws.bucket", () -> BUCKET);
         registry.add("essenza.security.internal-secret", () -> INTERNAL_SECRET);
+        // No scan-processor function exists in the test Floci.
+        registry.add("essenza.warmup.enabled", () -> false);
+        registry.add("essenza.admin.emails", () -> ADMIN_EMAIL);
     }
 }

@@ -55,4 +55,17 @@ public interface ScanRepository extends JpaRepository<Scan, UUID> {
                and s.status = :from
             """)
     int reject(@Param("id") UUID id, @Param("from") ScanStatus from, @Param("to") ScanStatus to);
+
+    boolean existsByUserIdAndMatchedPerfumeIdAndStatusAndConfirmedAtGreaterThanEqual(
+            Long userId, Long matchedPerfumeId, ScanStatus status, Instant since);
+
+    /** PROCESSING -> ERROR, for a failed upload or a scan past the processing timeout. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Scan s
+               set s.status = ro.unibuc.essenza.scan.domain.ScanStatus.ERROR
+             where s.id = :id
+               and s.status = ro.unibuc.essenza.scan.domain.ScanStatus.PROCESSING
+            """)
+    int markError(@Param("id") UUID id);
 }

@@ -36,17 +36,36 @@ essenza:
     jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret}
     jwt-ttl: ${JWT_TTL:PT12H}
     internal-secret: ${INTERNAL_API_SECRET:dev-only-internal}
+  # Accounts registered with these e-mails get the ADMIN role (comma-separated).
+  admin:
+    emails: ${ADMIN_EMAILS:}
   aws:
     endpoint: ${AWS_ENDPOINT_URL:http://localhost:4566}
     region: ${AWS_REGION:eu-central-1}
     access-key-id: ${AWS_ACCESS_KEY_ID:test}
     secret-access-key: ${AWS_SECRET_ACCESS_KEY:test}
     bucket: ${S3_BUCKET:essenza-images}
-  # Initial values from the design report, Table 3.1; to be calibrated on test photos.
+  # Calibrated for MODEL_VERSION siglip2-l16-384-v1 on 281 real dev photos (98% target precision on
+  # MATCHED, negatives counted as wrong). On the 82 held-out test photos: 21 MATCHED, 0 wrong perfumes,
+  # 1 absent flanker matched to its base perfume; 15 of 25 negatives NOT_FOUND.
   scan:
     neighbours: 20
-    tau-high: 0.85
-    tau-low: 0.60
-    delta: 0.05
+    tau-high: 0.84
+    tau-low: 0.83
+    delta: 0.02
     processing-timeout-seconds: 30
     embedding-dimensions: 1024
+  # Warm-up call of scan-processor when the API starts, so the first scan of the demo
+  # doesn't pay the cold start of the PyTorch container (design report, 8.1).
+  warmup:
+    enabled: ${SCAN_WARMUP_ENABLED:true}
+    function-name: ${SCAN_FUNCTION_NAME:scan-processor}
+  # Bayesian community score (design report 3.3): m and C.
+  rating:
+    prior-mean: 3.8
+    prior-weight: 5
+  articles:
+    daily-limit: 3
+  # Demo accounts, reviews and articles on top of the ingested catalog (see docs/demo-checklist.md).
+  demo:
+    seed: ${DEMO_SEED:false}

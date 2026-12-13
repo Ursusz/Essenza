@@ -24,10 +24,13 @@ essenza/
 │       (fiecare modul: controller / service / repository / domain / dto)
 │   └── src/main/resources/db/migration/   migrari Flyway
 ├── web/              React + TypeScript (Vite), PWA; nginx (HTTPS 8443) in container
+├── ml/               codul comun scan-processor + ingest: calitate, detectarea sticlei, embedding
 ├── scan-processor/   functia Lambda (Python, PyTorch, OpenCV): calitate + embedding
 ├── ingest/           job de ingestie a catalogului (Python)
+├── dataset/          datele catalogului si pozele (pe Google Drive-ul echipei, nu in git)
 ├── infra/
 │   ├── init/         init-aws.sh: bucket S3, functia Lambda, notificarea S3 (Floci)
+│   ├── scan-photo.sh scanarea unei poze prin tot fluxul, fara interfata web
 │   └── certs/        certificatele mkcert (ignorate de git)
 ├── docs/             rapoartele de analiza si proiectare
 └── docker-compose.yml
@@ -36,16 +39,35 @@ essenza/
 ## Pornire (PoC local)
 
 1. `cp .env.example .env` si completeaza valorile.
-2. Certificat HTTPS (necesar pentru camera pe telefon):
-   `mkcert -cert-file infra/certs/essenza.pem -key-file infra/certs/essenza-key.pem <IP-laptop> localhost`
+2. Certificat HTTPS (necesar pentru camera pe telefon): `infra/certs/make-certs.sh [<IP-laptop>]`;
+   pe telefon se instaleaza ca certificat de incredere `rootCA.pem` din `mkcert -CAROOT`.
 3. `docker compose --profile build build scan-processor`
 4. `docker compose up -d`
 5. Ingestie catalog (la cerere): `docker compose --profile tools run --rm ingest`
+   (embedding-urile se iau din `dataset/embeddings/`, vezi mai jos; pornește întâi `api`, care creează tabelele)
 
 Aplicatia: `https://<IP>:8443`.
 
 ## Dezvoltare locala
 
 - API: `cd api && mvn spring-boot:run`
-- Web: `cd web && npm install && npm run dev`
+- Web: `cd web && npm install && npm run dev` (HTTPS pe retea daca exista certificatul din `infra/certs`)
 - Python: `pip install -r requirements.txt -r requirements-dev.txt && pytest`
+
+## Recunoașterea parfumului
+
+Poza → detectarea sticlei (OWL-ViT, „a photo of a perfume bottle”) → crop pe sticlă, pătrat cu
+fundal alb → embedding SigLIP2 ViT-L/16, 384 px (1024 de valori; doar partea de imagine, din timm) →
+similaritate cosinus cu imaginile catalogului (pgvector, în API). Pozele din catalog trec prin
+același cod (`ml/essenza_ml`): crop după transparență, fundal alb.
+
+```
+python3.12 -m venv .venv && .venv/bin/pip install torch torchvision -e ml pytest
+.venv/bin/python -m essenza_ml embed-catalog --half      # dataset/embeddings/siglip2-l16-384-v1.npz (~16 min pe Apple MPS)
+.venv/bin/python -m essenza_ml search poza.jpg           # ce ar răspunde scanarea, fără Docker
+.venv/bin/python -m essenza_ml calibrate etichete.csv    # top-1/top-3 și pragurile propuse pe un set de test
+infra/scan-photo.sh poza.jpg                             # tot fluxul prin Docker (S3, Lambda, API)
+```
+
+`MODEL_VERSION` (`.env`) trebuie schimbat la orice schimbare de model sau de preprocesare;
+embedding-urile vechi rămân în bază, iar căutarea le compară doar pe cele cu aceeași versiune.

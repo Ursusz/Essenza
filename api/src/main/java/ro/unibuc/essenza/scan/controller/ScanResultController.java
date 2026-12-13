@@ -11,7 +11,7 @@ import ro.unibuc.essenza.scan.dto.ScanConfirmationResponse;
 import ro.unibuc.essenza.scan.dto.ScanRejectionResponse;
 import ro.unibuc.essenza.scan.service.ScanResultService;
 
-// Kept apart from POST /scans and GET /scans/{id} (Implementare 7, Apostol) to avoid editing the same file.
+// POST /scans and GET /scans/{id} live in ScanController (Implementare 7).
 @RestController
 @RequestMapping("/scans")
 public class ScanResultController {

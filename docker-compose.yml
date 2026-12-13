@@ -6,6 +6,7 @@ name: essenza
 services:
   web:
     build: ./web
+    restart: unless-stopped
     ports:
       - "8443:8443"
     volumes:
@@ -16,7 +17,11 @@ services:
 
   api:
     build: ./api
+    restart: unless-stopped
     env_file: .env
+    # Only on this machine: lets `npm run dev` in web/ reach the API without the HTTPS container.
+    ports:
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -30,6 +35,7 @@ services:
 
   db:
     image: pgvector/pgvector:pg16
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -44,6 +50,17 @@ services:
 
   floci:
     image: floci/floci:latest
+    restart: unless-stopped
+    environment:
+      # Lambda containers reach Floci as http://floci:4566 (injected as AWS_ENDPOINT_URL)
+      # and the api as http://api:8080, on the same network.
+      FLOCI_HOSTNAME: floci
+      FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: essenza-net
+      # Loading PyTorch takes longer than the default 10 s.
+      FLOCI_SERVICES_LAMBDA_INIT_TIMEOUT_SECONDS: "60"
+      # Keep the warm function for a day instead of 5 minutes: a cold start takes about 40 s,
+      # more than the API's 30 s PROCESSING timeout.
+      FLOCI_SERVICES_LAMBDA_CONTAINER_IDLE_TIMEOUT_SECONDS: "86400"
     volumes:
       - floci-data:/data
       - /var/run/docker.sock:/var/run/docker.sock
@@ -53,6 +70,8 @@ services:
   init:
     image: amazon/aws-cli:latest
     env_file: .env
+    environment:
+      API_URL: http://api:8080
     entrypoint: ["/bin/sh", "/init/init-aws.sh"]
     volumes:
       - ./infra/init:/init:ro
@@ -62,7 +81,9 @@ services:
 
   # Imaginea funcției Lambda; este construită aici și pornită de Floci.
   scan-processor:
-    build: ./scan-processor
+    build:
+      context: .
+      dockerfile: scan-processor/Dockerfile
     image: essenza/scan-processor:latest
     profiles: ["build"]
     volumes:
@@ -71,11 +92,16 @@ services:
 
   # Jobul de ingestie, rulat la cerere: docker compose --profile tools run --rm ingest
   ingest:
-    build: ./ingest
+    build:
+      context: .
+      dockerfile: ingest/Dockerfile
     env_file: .env
     profiles: ["tools"]
+    # PyTorch DataLoader workers pass batches through /dev/shm (Docker's default is 64 MB).
+    shm_size: "2gb"
     volumes:
       - model-cache:/opt/model-cache
+      - ./dataset:/dataset
     depends_on:
       - db
       - floci

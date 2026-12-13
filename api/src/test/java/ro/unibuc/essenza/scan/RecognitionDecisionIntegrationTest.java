@@ -74,7 +74,7 @@ class RecognitionDecisionIntegrationTest extends IntegrationTest {
         long elixir = catalog.perfume("Elixir");
         long other = catalog.perfume("Other");
         catalog.image(edt, TestVectors.similarTo(0.95, 1), modelVersion);
-        catalog.image(edp, TestVectors.similarTo(0.93, 2), modelVersion);
+        catalog.image(edp, TestVectors.similarTo(0.94, 2), modelVersion);
         catalog.image(elixir, TestVectors.similarTo(0.80, 3), modelVersion);
         catalog.image(other, TestVectors.similarTo(0.40, 4), modelVersion);
 
@@ -110,17 +110,17 @@ class RecognitionDecisionIntegrationTest extends IntegrationTest {
 
     @Test
     void runnerUpIsSearchedBeyondTheNeighboursWhenOnePerfumeFillsThemAll() throws Exception {
-        // 21 images of the same perfume fill all N = 20 neighbours; the runner-up (0.93) is outside them.
+        // 21 images of the same perfume fill all N = 20 neighbours; the runner-up (0.94) is outside them.
         long dominant = catalog.perfume("Many photos");
         for (int axis = 1; axis <= 21; axis++) {
             catalog.image(dominant, TestVectors.similarTo(0.95, axis), modelVersion);
         }
         long flanker = catalog.perfume("Flanker");
-        catalog.image(flanker, TestVectors.similarTo(0.93, 100), modelVersion);
+        catalog.image(flanker, TestVectors.similarTo(0.94, 100), modelVersion);
 
         Scan scan = analyse();
 
-        // With s2 = 0 this would be MATCHED; with the real s2 the gap is 0.02 < delta.
+        // With s2 = 0 this would be MATCHED; with the real s2 the gap is 0.01 < delta.
         assertThat(scan.getStatus()).isEqualTo(ScanStatus.AMBIGUOUS);
         assertThat(candidates.findByScanIdOrderByRank(scan.getId()))
                 .extracting(ScanCandidate::getPerfumeId).containsExactly(dominant);
