@@ -24,45 +24,50 @@ import ArticlePage from './pages/ArticlePage';
 import WriteArticlePage from './pages/WriteArticlePage';
 import AdminPage from './pages/AdminPage';
 import AdminModerationPage from './pages/AdminModerationPage';
+import NotificationsPage from './pages/NotificationsPage';
+import { NotificationsProvider } from './notifications/NotificationsContext';
 
 /** S01–S06, S13–S15 are public; S07–S12, S16 and S17 need an account (design report, 5.1). */
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route element={<TabLayout />}>
-        <Route index element={<HomePage />} />
-        <Route path="articles" element={<ArticlesPage />} />
-        <Route path="wardrobe" element={<RequireAuth><WardrobePage /></RequireAuth>} />
-        <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
-      </Route>
-      <Route element={<FlowLayout />}>
-        <Route path="login" element={<LoginPage />} />
-        <Route path="scan" element={<ScanPage />} />
-        <Route path="scan/:scanId" element={<ScanResultPage />} />
-        <Route path="search" element={<SearchPage />} />
-        <Route path="perfumes/:perfumeId" element={<PerfumePage />} />
-        <Route path="perfumes/:perfumeId/reviews" element={<ReviewsPage />} />
-        <Route
-          path="perfumes/:perfumeId/reviews/new"
-          element={<RequireAuth><WriteReviewPage /></RequireAuth>}
-        />
-        <Route
-          path="perfumes/:perfumeId/authenticity"
-          element={<RequireAuth><ComingSoonPage title="Verificare autenticitate" withBack /></RequireAuth>}
-        />
-        <Route path="leaderboard" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
-        <Route path="quests" element={<RequireAuth><QuestsPage /></RequireAuth>} />
-        <Route path="articles/new" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />
-        <Route path="articles/:articleId" element={<ArticlePage />} />
-        <Route path="articles/:articleId/edit" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />
-        <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
-        <Route path="admin/moderation" element={<RequireAdmin><AdminModerationPage /></RequireAdmin>} />
-        <Route path="perfume-requests" element={<RequireAuth><MyPerfumeRequestsPage /></RequireAuth>} />
-        <Route path="perfume-requests/new" element={<RequireAuth><PerfumeRequestPage /></RequireAuth>} />
-        <Route path="admin/perfume-requests" element={<RequireAdmin><AdminPerfumeRequestsPage /></RequireAdmin>} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <NotificationsProvider>
+      <Routes>
+        <Route element={<TabLayout />}>
+          <Route index element={<HomePage />} />
+          <Route path="articles" element={<ArticlesPage />} />
+          <Route path="wardrobe" element={<RequireAuth><WardrobePage /></RequireAuth>} />
+          <Route path="profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+        </Route>
+        <Route element={<FlowLayout />}>
+          <Route path="login" element={<LoginPage />} />
+          <Route path="scan" element={<ScanPage />} />
+          <Route path="scan/:scanId" element={<ScanResultPage />} />
+          <Route path="search" element={<SearchPage />} />
+          <Route path="perfumes/:perfumeId" element={<PerfumePage />} />
+          <Route path="perfumes/:perfumeId/reviews" element={<ReviewsPage />} />
+          <Route
+            path="perfumes/:perfumeId/reviews/new"
+            element={<RequireAuth><WriteReviewPage /></RequireAuth>}
+          />
+          <Route
+            path="perfumes/:perfumeId/authenticity"
+            element={<RequireAuth><ComingSoonPage title="Verificare autenticitate" withBack /></RequireAuth>}
+          />
+          <Route path="leaderboard" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
+          <Route path="quests" element={<RequireAuth><QuestsPage /></RequireAuth>} />
+          <Route path="articles/new" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />
+          <Route path="articles/:articleId" element={<ArticlePage />} />
+          <Route path="articles/:articleId/edit" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />
+          <Route path="admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
+          <Route path="admin/moderation" element={<RequireAdmin><AdminModerationPage /></RequireAdmin>} />
+          <Route path="notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
+          <Route path="perfume-requests" element={<RequireAuth><MyPerfumeRequestsPage /></RequireAuth>} />
+          <Route path="perfume-requests/new" element={<RequireAuth><PerfumeRequestPage /></RequireAuth>} />
+          <Route path="admin/perfume-requests" element={<RequireAdmin><AdminPerfumeRequestsPage /></RequireAdmin>} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </NotificationsProvider>
   );
 }
 

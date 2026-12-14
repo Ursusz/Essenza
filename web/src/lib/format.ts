@@ -55,3 +55,17 @@ export const ARTICLE_KIND_LABELS: Record<'SEASON_PICKS' | 'PERFUME_REVIEW', stri
   SEASON_PICKS: 'Recomandări pe sezon',
   PERFUME_REVIEW: 'Prezentare parfum',
 };
+
+/** Time of a notification: "acum", "acum 5 min", "acum 3 h", "ieri", then the date. */
+export function formatWhen(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+  if (minutes < 1) return 'acum';
+  if (minutes < 60) return `acum ${minutes} min`;
+  if (minutes < 24 * 60) return `acum ${Math.floor(minutes / 60)} h`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return 'ieri';
+  return formatDate(iso);
+}

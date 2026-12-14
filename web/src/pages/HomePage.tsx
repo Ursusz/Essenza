@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/Avatar';
 import { Icon, IconName } from '../components/Icon';
+import { badgeText, useNotifications } from '../notifications/NotificationsContext';
 
 const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [
   { to: '/wardrobe', label: 'Garderoba mea', icon: 'wardrobe' },
@@ -15,6 +16,7 @@ const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [
 export default function HomePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { unread } = useNotifications();
   const [query, setQuery] = useState('');
 
   const search = (e: FormEvent) => {
@@ -30,9 +32,25 @@ export default function HomePage() {
           <span className="logo">ESSENZA</span>
           <h1 className="home-greeting">{user ? `Bună, ${user.displayName.split(' ')[0]}` : 'Descoperă parfumul'}</h1>
         </div>
-        <Link to={user ? '/profile' : '/login'} className="avatar-link" aria-label="Profil">
-          {user ? <Avatar name={user.displayName} /> : <Icon name="person" size={22} />}
-        </Link>
+        <div className="home-actions">
+          {user && (
+            <Link
+              to="/notifications"
+              className="avatar-link bell-link"
+              aria-label={unread ? `Notificări, ${unread} necitite` : 'Notificări'}
+            >
+              <Icon name="bell" size={24} />
+              {unread > 0 && (
+                <span className="count-badge" aria-hidden="true">
+                  {badgeText(unread)}
+                </span>
+              )}
+            </Link>
+          )}
+          <Link to={user ? '/profile' : '/login'} className="avatar-link" aria-label="Profil">
+            {user ? <Avatar name={user.displayName} /> : <Icon name="person" size={22} />}
+          </Link>
+        </div>
       </header>
 
       <form onSubmit={search} role="search">

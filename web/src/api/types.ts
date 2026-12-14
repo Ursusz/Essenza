@@ -286,3 +286,23 @@ export interface ModerationItem {
   article: ArticleCard | null;
   hidden: boolean;
 }
+
+export type NotificationType =
+  | 'CONTENT_REPORTED'
+  | 'PERFUME_REQUESTED'
+  | 'INFLUENCERS_CHOSEN'
+  | 'REPORT_RECEIVED'
+  | 'REPORT_RESOLVED'
+  | 'PERFUME_REQUEST_APPROVED'
+  | 'PERFUME_REQUEST_REJECTED';
+
+/** An in-app notification; `link` is a path of this app. */
+export interface AppNotification {
+  id: number;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string | null;
+  createdAt: string;
+  read: boolean;
+}

@@ -181,7 +181,7 @@ describe('moderation', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Motivul raportării' }), { target: { value: 'Reclamă' } });
     fireEvent.click(screen.getByRole('button', { name: 'Trimite' }));
 
-    expect(await screen.findByText('Mulțumim, un administrator va verifica.')).toBeTruthy();
+    expect(await screen.findByText('Mulțumim! Primești o notificare când un administrator verifică raportarea.')).toBeTruthy();
     expect(JSON.parse(String(calls.find((c) => c.method === 'POST')?.init?.body))).toEqual({ reason: 'Reclamă' });
   });
 
@@ -198,7 +198,7 @@ describe('moderation', () => {
     expect(screen.getByText('„Reclamă”')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ascunde' }));
 
-    expect(await screen.findByText('Conținutul a fost ascuns.')).toBeTruthy();
+    expect(await screen.findByText('Conținutul a fost ascuns. Cei care au raportat au primit răspunsul.')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/admin/moderation/REVIEW/5/hide')).toBe(true);
   });
 });
