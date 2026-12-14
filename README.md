@@ -48,6 +48,41 @@ essenza/
 
 Aplicatia: `https://<IP>:8443`.
 
+### Pe scurt
+
+**Prima data (dupa clonare):**
+
+```bash
+cp .env.example .env                                   # apoi completeaza valorile
+# certificatul HTTPS (vezi mai jos)
+docker compose --profile build build scan-processor
+docker compose up -d --build
+docker compose --profile tools run --rm ingest         # dupa ce api a pornit (creeaza tabelele)
+```
+
+**Pornirile urmatoare:**
+
+```bash
+docker compose up -d                                   # oprire: docker compose down
+```
+
+Dupa `git pull` cu modificari de cod: `docker compose up -d --build`
+(si `docker compose --profile build build scan-processor` daca s-a schimbat `ml/` sau `scan-processor/`).
+
+**Certificatul HTTPS** (o singura data, sau cand se schimba IP-ul laptopului), din Git Bash:
+
+```bash
+IP=<IP-laptop>
+cd infra/certs
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+  -keyout essenza-key.pem -out essenza.pem -subj "/CN=ESSENZA dev" \
+  -addext "subjectAltName=IP:$IP,DNS:localhost,IP:127.0.0.1" \
+  -addext "extendedKeyUsage=serverAuth" -addext "basicConstraints=CA:FALSE"
+cd ../.. && docker compose restart web
+```
+
+Alternativ, cu mkcert: `infra/certs/make-certs.sh <IP-laptop>`.
+
 ## Dezvoltare locala
 
 - API: `cd api && mvn spring-boot:run`
