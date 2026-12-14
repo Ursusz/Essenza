@@ -5,18 +5,22 @@ import type { ReportTarget } from '../api/types';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { loginPath } from '../auth/RequireAuth';
+import { useNotifications } from '../notifications/NotificationsContext';
 
 /** "Raportează": a member flags a review or an article for the admins (F-A01, F-A02). */
 export function ReportButton({ target, id }: { target: ReportTarget; id: number }) {
   const { isMember } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { refresh } = useNotifications();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState<string | null>(null);
 
-  if (state === 'sent') return <small className="muted">Mulțumim, un administrator va verifica.</small>;
+  if (state === 'sent') {
+    return <small className="muted">Mulțumim! Primești o notificare când un administrator verifică raportarea.</small>;
+  }
 
   const start = () => {
     if (!isMember) navigate(loginPath(location.pathname + location.search));
@@ -30,6 +34,7 @@ export function ReportButton({ target, id }: { target: ReportTarget; id: number 
     try {
       await reportContent(target, id, reason.trim());
       setState('sent');
+      refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Raportarea a eșuat.');
       setState('idle');

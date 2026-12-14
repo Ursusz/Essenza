@@ -10,12 +10,14 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ro.unibuc.essenza.common.config.EssenzaProperties;
+import ro.unibuc.essenza.gamification.event.InfluencersChosen;
 
 /**
  * The first 10 of a month's ranking become the influencers of the next month (design report 3.5,
@@ -30,11 +32,14 @@ public class InfluencerService {
 
     private final JdbcTemplate jdbc;
     private final ZoneId zone;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    public InfluencerService(JdbcTemplate jdbc, EssenzaProperties properties, Clock clock) {
+    public InfluencerService(JdbcTemplate jdbc, EssenzaProperties properties, ApplicationEventPublisher events,
+                             Clock clock) {
         this.jdbc = jdbc;
         this.zone = properties.timezone();
+        this.events = events;
         this.clock = clock;
     }
 
@@ -73,6 +78,7 @@ public class InfluencerService {
                 ON CONFLICT (month) DO UPDATE SET ran_at = EXCLUDED.ran_at
                 """, Date.valueOf(month.atDay(1)), Timestamp.from(clock.instant()));
         log.info("Influencers chosen from the ranking of {}: {}", month, top);
+        events.publishEvent(new InfluencersChosen(month, top.size()));
         return new Result(month, top);
     }
 

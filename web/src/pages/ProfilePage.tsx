@@ -8,10 +8,12 @@ import { Spinner } from '../components/Spinner';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { formatDate } from '../lib/format';
+import { badgeText, useNotifications } from '../notifications/NotificationsContext';
 
 /** S11 Profil (F-M01, F-M06, F-M08): level and XP progress, statistics, badges, quests and leaderboard. */
 export default function ProfilePage() {
   const { user, signOut, updateUser } = useAuth();
+  const { unread } = useNotifications();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,6 +105,11 @@ export default function ProfilePage() {
         )}
 
         <nav className="profile-links">
+          <Link to="/notifications">
+            <span>
+              Notificări {unread > 0 && <span className="tag">{badgeText(unread)} noi</span>}
+            </span>
+          </Link>
           <Link to="/perfume-requests">Cererile mele de parfumuri</Link>
           {role === 'ADMIN' && <Link to="/admin">Administrare</Link>}
         </nav>

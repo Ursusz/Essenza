@@ -29,12 +29,16 @@ export default function AdminModerationPage() {
     };
   }, [tab]);
 
-  const act = async (item: ModerationItem, action: ModerationAction) => {
+  const act = async (item: ModerationItem, action: ModerationAction, comment?: string) => {
     setError(null);
     try {
-      await moderate(item.targetType, item.targetId, action);
+      await moderate(item.targetType, item.targetId, action, comment?.trim() || undefined);
       setItems((current) => current?.filter((i) => i !== item) ?? null);
-      setNotice(action === 'hide' ? 'Conținutul a fost ascuns.' : action === 'restore' ? 'Conținutul este din nou vizibil.' : 'Raportările au fost închise.');
+      setNotice(
+        action === 'restore'
+          ? 'Conținutul este din nou vizibil.'
+          : `${action === 'hide' ? 'Conținutul a fost ascuns.' : 'Raportările au fost închise.'} Cei care au raportat au primit răspunsul.`,
+      );
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Operația a eșuat.');
     }
@@ -76,7 +80,13 @@ export default function AdminModerationPage() {
   );
 }
 
-function ModerationCard({ item, onAction }: { item: ModerationItem; onAction: (i: ModerationItem, a: ModerationAction) => void }) {
+interface CardProps {
+  item: ModerationItem;
+  onAction: (i: ModerationItem, a: ModerationAction, comment?: string) => void;
+}
+
+function ModerationCard({ item, onAction }: CardProps) {
+  const [comment, setComment] = useState('');
   const review = item.review;
   const article = item.article;
   return (
@@ -119,6 +129,16 @@ function ModerationCard({ item, onAction }: { item: ModerationItem; onAction: (i
           ))}
         </ul>
       )}
+      {!item.hidden && item.reports > 0 && (
+        <input
+          className="input"
+          maxLength={300}
+          placeholder="Mesaj pentru cei care au raportat (opțional)"
+          aria-label="Mesaj pentru cei care au raportat"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+        />
+      )}
       <div className="actions row">
         {item.hidden ? (
           <button type="button" className="btn" onClick={() => onAction(item, 'restore')}>
@@ -126,10 +146,10 @@ function ModerationCard({ item, onAction }: { item: ModerationItem; onAction: (i
           </button>
         ) : (
           <>
-            <button type="button" className="btn danger" onClick={() => onAction(item, 'hide')}>
+            <button type="button" className="btn danger" onClick={() => onAction(item, 'hide', comment)}>
               Ascunde
             </button>
-            <button type="button" className="btn" onClick={() => onAction(item, 'dismiss')}>
+            <button type="button" className="btn" onClick={() => onAction(item, 'dismiss', comment)}>
               Păstrează
             </button>
           </>

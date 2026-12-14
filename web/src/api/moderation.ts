@@ -16,6 +16,8 @@ export function getHidden(): Promise<ModerationItem[]> {
 
 export type ModerationAction = 'hide' | 'restore' | 'dismiss';
 
-export function moderate(target: ReportTarget, id: number, action: ModerationAction): Promise<void> {
-  return api<void>(`/admin/moderation/${target}/${id}/${action}`, { method: 'POST' });
+/** `comment` goes to the members who reported the content (hide and dismiss only). */
+export function moderate(target: ReportTarget, id: number, action: ModerationAction, comment?: string): Promise<void> {
+  const path = `/admin/moderation/${target}/${id}/${action}`;
+  return api<void>(path, comment && action !== 'restore' ? json('POST', { comment }) : { method: 'POST' });
 }

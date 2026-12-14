@@ -2,6 +2,7 @@ package ro.unibuc.essenza.auth.service;
 
 import java.time.Clock;
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -82,6 +83,12 @@ public class AuthService {
     public Map<Long, UserCard> cards(Collection<Long> userIds) {
         return users.findAllById(userIds).stream().collect(Collectors.toMap(AppUser::getId,
                 u -> new UserCard(u.getId(), u.getDisplayName(), u.getRole(), u.getXpTotal())));
+    }
+
+    /** Recipients of the admin notifications. */
+    @Transactional(readOnly = true)
+    public List<Long> adminIds() {
+        return users.findIdsByRole(Role.ADMIN);
     }
 
     @Transactional(readOnly = true)
