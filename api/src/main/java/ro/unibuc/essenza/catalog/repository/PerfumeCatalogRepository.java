@@ -43,33 +43,38 @@ public class PerfumeCatalogRepository {
         }, id);
         PerfumeDetail.Notes notes = new PerfumeDetail.Notes(top, middle, base);
         return jdbc.query("""
-                SELECT p.id, p.name, b.name AS brand, p.concentration, p.rating_score, p.release_year,
-                       p.description, p.rating_count, p.longevity_avg, p.season_share::text AS season_share
+                SELECT p.id, p.name, b.name AS brand, p.concentration, p.rating_score, p.catalog_rating,
+                       p.catalog_votes, p.release_year, p.description, p.rating_count, p.longevity_avg,
+                       p.season_share::text AS season_share
                   FROM perfume p JOIN brand b ON b.id = p.brand_id
                  WHERE p.id = ?
                 """, (rs, row) -> new PerfumeDetail(rs.getLong("id"), rs.getString("name"), rs.getString("brand"),
-                rs.getString("concentration"), nullableDouble(rs, "rating_score"), nullableInt(rs, "release_year"),
-                rs.getString("description"), rs.getInt("rating_count"), nullableDouble(rs, "longevity_avg"),
+                rs.getString("concentration"), nullableDouble(rs, "rating_score"), nullableDouble(rs, "catalog_rating"),
+                nullableInt(rs, "catalog_votes"), nullableInt(rs, "release_year"), rs.getString("description"), rs.getInt("rating_count"), nullableDouble(rs, "longevity_avg"),
                 seasonShare(rs.getString("season_share")), notes), id).stream().findFirst();
     }
 
     /**
      * Manual search (F-G02, design report 8.5): trigram word similarity against "brand name", so
-     * "sauvage", "dior sauvage" and small typos all match; then the most reviewed first.
+     * "sauvage", "dior sauvage" and small typos all match; then the most reviewed first (in Essenza, then
+     * in the source catalog).
      */
     public List<PerfumeSummary> search(String query, int limit) {
         String pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         return jdbc.query("""
-                SELECT p.id, p.name, b.name AS brand, p.concentration, p.rating_score
+                SELECT p.id, p.name, b.name AS brand, p.concentration, p.rating_score, p.catalog_rating,
+                       p.catalog_votes
                   FROM perfume p
                   JOIN brand b ON b.id = p.brand_id
                   CROSS JOIN LATERAL (SELECT b.name || ' ' || p.name AS full_name) f
                  WHERE p.status = 'APPROVED'
                    AND (word_similarity(?, f.full_name) >= 0.45 OR f.full_name ILIKE ?)
-                 ORDER BY word_similarity(?, f.full_name) DESC, similarity(p.name, ?) DESC, p.rating_count DESC, p.id
+                 ORDER BY word_similarity(?, f.full_name) DESC, similarity(p.name, ?) DESC, p.rating_count DESC,
+                          p.catalog_votes DESC NULLS LAST, p.id
                  LIMIT ?
                 """, (rs, row) -> new PerfumeSummary(rs.getLong("id"), rs.getString("name"), rs.getString("brand"),
-                rs.getString("concentration"), nullableDouble(rs, "rating_score")),
+                rs.getString("concentration"), nullableDouble(rs, "rating_score"),
+                nullableDouble(rs, "catalog_rating"), nullableInt(rs, "catalog_votes")),
                 query, pattern, query, query, limit);
     }
 

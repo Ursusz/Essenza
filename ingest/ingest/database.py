@@ -2,7 +2,8 @@
 
 A perfume is linked to its Fragrantica id through the key of its catalog image
 (catalog/{id}.webp), so a second run skips what is already loaded instead of duplicating it,
-and a run with a new MODEL_VERSION only adds the new embeddings.
+and a run with a new MODEL_VERSION only adds the new embeddings. Every run also refreshes the
+catalog rating and the cleaned description of the perfumes already loaded.
 """
 
 from __future__ import annotations
@@ -54,6 +55,9 @@ def load_catalog(conn: psycopg.Connection, perfumes: list[CatalogPerfume], ids: 
     brands = upsert_names(conn, "brand", {p.brand: p.row.get("country", "").strip()[:60] or None for p in todo})
     notes = upsert_names(conn, "fragrance_note", {name: None for p in todo for name, _ in perfume_notes(p)})
 
+    by_id = {p.fragrantica_id: p for p in perfumes}
+    refreshed = refresh_catalog_fields(conn, {pid: by_id[fid] for fid, pid in loaded.items() if fid in by_id})
+
     new_perfumes = new_images = 0
     for start in range(0, len(todo), BATCH):
         with conn.transaction(), conn.cursor() as cursor:
@@ -68,7 +72,7 @@ def load_catalog(conn: psycopg.Connection, perfumes: list[CatalogPerfume], ids: 
                     (perfume_id, image_key(perfume.fragrantica_id), vectors[perfume.fragrantica_id], model_version))
                 new_images += 1
         log.info("%d/%d perfumes loaded", min(start + BATCH, len(todo)), len(todo))
-    return {"perfumes": new_perfumes, "images": new_images, "without_image": skipped}
+    return {"perfumes": new_perfumes, "images": new_images, "without_image": skipped, "refreshed": refreshed}
 
 
 def load_catalog_without_embeddings(conn: psycopg.Connection, perfumes: list[CatalogPerfume]) -> int:
@@ -77,10 +81,12 @@ def load_catalog_without_embeddings(conn: psycopg.Connection, perfumes: list[Cat
     Perfumes are matched by brand and name, so the run can be repeated. Don't mix with a full run
     afterwards: that one finds perfumes through their image rows and would add these a second time.
     """
-    known = {(brand.lower(), name.lower()) for brand, name in
-             conn.execute("SELECT b.name, p.name FROM perfume p JOIN brand b ON b.id = p.brand_id")}
+    known = {(brand.lower(), name.lower()): perfume_id for perfume_id, brand, name in
+             conn.execute("SELECT p.id, b.name, p.name FROM perfume p JOIN brand b ON b.id = p.brand_id")}
     todo = [p for p in perfumes if (p.brand.lower(), p.name[:200].lower()) not in known]
     log.info("%d perfumes already loaded, %d to load", len(perfumes) - len(todo), len(todo))
+    refresh_catalog_fields(conn, {known[key]: p for p in perfumes
+                                  if (key := (p.brand.lower(), p.name[:200].lower())) in known})
     brands = upsert_names(conn, "brand", {p.brand: p.row.get("country", "").strip()[:60] or None for p in todo})
     notes = upsert_names(conn, "fragrance_note", {name: None for p in todo for name, _ in perfume_notes(p)})
     for start in range(0, len(todo), BATCH):
@@ -118,15 +124,64 @@ def upsert_names(conn, table: str, names: dict[str, str | None]) -> dict[str, in
 
 
 def insert_perfume(cursor, perfume: CatalogPerfume, brand_id: int, notes: dict[str, int]) -> int:
-    row = perfume.row
+    rating, votes = catalog_rating(perfume)
     cursor.execute(
-        "INSERT INTO perfume (brand_id, name, release_year, description) VALUES (%s, %s, %s, %s) RETURNING id",
-        (brand_id, perfume.name[:200], release_year(row.get("year", "")), row.get("description") or None))
+        "INSERT INTO perfume (brand_id, name, release_year, description, catalog_rating, catalog_votes) "
+        "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+        (brand_id, perfume.name[:200], release_year(perfume.row.get("year", "")), clean_description(perfume),
+         rating, votes))
     perfume_id = cursor.fetchone()[0]
     cursor.executemany(
         "INSERT INTO perfume_note (perfume_id, note_id, layer) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
         [(perfume_id, notes[name], layer) for name, layer in perfume_notes(perfume)])
     return perfume_id
+
+
+def refresh_catalog_fields(conn, perfumes: dict[int, CatalogPerfume]) -> int:
+    """Sets the catalog rating and the cleaned description of loaded perfumes (perfume id -> row) where
+    they differ, so perfumes loaded by an older ingest get them too; returns how many changed."""
+    rows = []
+    for perfume_id, perfume in perfumes.items():
+        rating, votes = catalog_rating(perfume)
+        description = clean_description(perfume)
+        rows.append((rating, votes, description, perfume_id, rating, votes, description))
+    changed = 0
+    for start in range(0, len(rows), BATCH * 10):
+        with conn.transaction(), conn.cursor() as cursor:
+            for row in rows[start:start + BATCH * 10]:
+                cursor.execute(
+                    "UPDATE perfume SET catalog_rating = %s, catalog_votes = %s, description = %s "
+                    "WHERE id = %s AND (catalog_rating IS DISTINCT FROM %s OR catalog_votes IS DISTINCT FROM %s "
+                    "OR description IS DISTINCT FROM %s)", row)
+                changed += cursor.rowcount
+    if changed:
+        log.info("%d perfumes got their catalog rating and description refreshed", changed)
+    return changed
+
+
+def catalog_rating(perfume: CatalogPerfume) -> tuple[float | None, int | None]:
+    """Fragrantica's average (1-5) and number of votes; (None, None) when missing or out of range."""
+    try:
+        value = float(perfume.row.get("rating_value") or "")
+        votes = int(float(perfume.row.get("rating_count") or ""))
+    except ValueError:
+        return None, None
+    if votes <= 0 or not 1 <= value <= 5:
+        return None, None
+    return round(value, 2), votes
+
+
+def clean_description(perfume: CatalogPerfume) -> str | None:
+    """Puts back the spaces the scraped text lost around its links:
+    "Cedar MalakibyChopardis a fragrance ... fragrance.Cedar Malakiwas launched in 2023."."""
+    text = (perfume.row.get("description") or "").strip()
+    if not text:
+        return None
+    name = (perfume.row.get("name") or perfume.name).strip()
+    brand = (perfume.row.get("brand") or perfume.brand).strip()
+    text = text.replace(f"{name}by{brand}is ", f"{name} by {brand} is ")
+    text = text.replace(f".{name}was ", f". {name} was ")
+    return text.replace(f"{name}was ", f"{name} was ")
 
 
 def perfume_notes(perfume: CatalogPerfume) -> list[tuple[str, str]]:

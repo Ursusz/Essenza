@@ -22,7 +22,8 @@ public class PerfumeSummaryRepository {
             return List.of();
         }
         return jdbc.query("""
-                SELECT p.id, p.name, b.name AS brand, p.concentration, p.rating_score
+                SELECT p.id, p.name, b.name AS brand, p.concentration, p.rating_score, p.catalog_rating,
+                       p.catalog_votes
                   FROM perfume p
                   JOIN brand b ON b.id = p.brand_id
                  WHERE p.id = ANY (?)
@@ -31,8 +32,8 @@ public class PerfumeSummaryRepository {
     }
 
     private static PerfumeSummary map(ResultSet rs, int row) throws SQLException {
-        double rating = rs.getDouble("rating_score");
         return new PerfumeSummary(rs.getLong("id"), rs.getString("name"), rs.getString("brand"),
-                rs.getString("concentration"), rs.wasNull() ? null : rating);
+                rs.getString("concentration"), rs.getObject("rating_score", Double.class),
+                rs.getObject("catalog_rating", Double.class), rs.getObject("catalog_votes", Integer.class));
     }
 }

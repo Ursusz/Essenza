@@ -25,6 +25,9 @@ export interface PerfumeSummary {
   concentration: string | null;
   /** Bayesian community score, null until the first review. */
   ratingScore: number | null;
+  /** The source catalog's (Fragrantica) average of 1–5 and its number of votes. */
+  catalogRating?: number | null;
+  catalogVotes?: number | null;
 }
 
 /** GET /perfumes/{id} (F-G03, design report 3.3): aggregates are denormalised in `perfume`. */

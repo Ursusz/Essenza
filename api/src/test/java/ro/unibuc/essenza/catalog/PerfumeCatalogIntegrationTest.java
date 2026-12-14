@@ -55,6 +55,35 @@ class PerfumeCatalogIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void detailAndSearchCarryTheCatalogRatingNextToTheCommunityScore() throws Exception {
+        jdbc.update("UPDATE perfume SET catalog_rating = 4.01, catalog_votes = 154 WHERE id = ?", perfume);
+
+        mvc.perform(get("/api/v1/perfumes/{id}", perfume))
+                .andExpect(jsonPath("$.catalogRating").value(4.01))
+                .andExpect(jsonPath("$.catalogVotes").value(154))
+                .andExpect(jsonPath("$.ratingScore").doesNotExist());
+        mvc.perform(get("/api/v1/perfumes").param("query", name.toLowerCase()))
+                .andExpect(jsonPath("$[0].catalogRating").value(4.01))
+                .andExpect(jsonPath("$[0].catalogVotes").value(154));
+    }
+
+    @Test
+    void withoutReviewsTheSearchRanksTheMostVotedInTheCatalogFirst() throws Exception {
+        // Names whose only difference shares no trigram with the query, so the text similarity ties;
+        // the obscure one has the lower id.
+        String tag = UUID.randomUUID().toString().substring(0, 6);
+        String house = "Atelier" + tag;
+        long obscure = new Community(jdbc).perfume(house, "Nuit " + tag + " X");
+        long popular = new Community(jdbc).perfume(house, "Nuit " + tag + " Y");
+        jdbc.update("UPDATE perfume SET catalog_votes = 12 WHERE id = ?", obscure);
+        jdbc.update("UPDATE perfume SET catalog_votes = 9000 WHERE id = ?", popular);
+
+        mvc.perform(get("/api/v1/perfumes").param("query", house))
+                .andExpect(jsonPath("$[0].id").value(popular))
+                .andExpect(jsonPath("$[1].id").value(obscure));
+    }
+
+    @Test
     void unknownPerfumeIsNotFound() throws Exception {
         mvc.perform(get("/api/v1/perfumes/{id}", 987654321L)).andExpect(status().isNotFound());
     }

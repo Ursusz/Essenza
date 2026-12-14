@@ -73,7 +73,7 @@ def main() -> None:
     except psycopg.errors.UndefinedTable:
         sys.exit("The catalog tables do not exist yet: start the api once, Flyway creates them.")
     log.info("Database: %(perfumes)d new perfumes, %(images)d new embeddings, "
-             "%(without_image)d perfumes without image skipped", result)
+             "%(without_image)d perfumes without image skipped, %(refreshed)d refreshed", result)
 
     if args.upload_images:
         from .storage import upload_images

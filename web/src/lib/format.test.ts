@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { formatMatch, formatScore, longevityStep } from './format';
+import { formatCount, formatMatch, formatScore, longevityStep } from './format';
 
 describe('format', () => {
+  it('counts with the Romanian "de" from 20 on', () => {
+    expect(formatCount(1, 'vot', 'voturi')).toBe('1 vot');
+    expect(formatCount(5, 'vot', 'voturi')).toBe('5 voturi');
+    expect(formatCount(119, 'vot', 'voturi')).toBe('119 voturi');
+    expect(formatCount(154, 'vot', 'voturi')).toBe('154 de voturi');
+    expect(formatCount(29858, 'vot', 'voturi')).toBe('29.858 de voturi');
+  });
+
   it('formats scores with a decimal comma', () => {
     expect(formatScore(4.2)).toBe('4,2');
     expect(formatScore(4)).toBe('4,0');

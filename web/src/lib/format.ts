@@ -7,6 +7,15 @@ export function formatScore(score: number | null | undefined): string {
   return score == null ? '–' : decimal.format(score);
 }
 
+const integer = new Intl.NumberFormat('ro-RO');
+
+/** 1 -> "1 vot", 5 -> "5 voturi", 154 -> "154 de voturi", 29858 -> "29.858 de voturi". */
+export function formatCount(count: number, one: string, many: string): string {
+  if (count === 1) return `1 ${one}`;
+  const lastTwo = count % 100;
+  return `${integer.format(count)} ${lastTwo === 0 || lastTwo >= 20 ? 'de ' : ''}${many}`;
+}
+
 /** Similarity 0.78 -> "78%" (visual closeness, design report 3.2). */
 export function formatMatch(similarity: number): string {
   return `${Math.round(Math.max(0, Math.min(1, similarity)) * 100)}%`;

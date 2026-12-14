@@ -11,7 +11,7 @@ import { Stars } from '../components/Stars';
 import { AddToWardrobe } from '../components/AddToWardrobe';
 import { PerfumeImage } from '../components/PerfumeImage';
 import { RewardExtras } from '../components/RewardNotice';
-import { formatScore, LONGEVITY_LABELS, longevityStep, perfumeSubtitle, SEASON_LABELS } from '../lib/format';
+import { formatCount, formatScore, LONGEVITY_LABELS, longevityStep, perfumeSubtitle, SEASON_LABELS } from '../lib/format';
 
 /** S05 Fișa parfumului (F-G03): community data instead of marketing copy. */
 export default function PerfumePage() {
@@ -51,6 +51,12 @@ export default function PerfumePage() {
           <>
             <PerfumeHeader perfume={perfume} />
             <Pyramid perfume={perfume} />
+            {perfume.description && (
+              <section>
+                <h3 className="section-title">Despre</h3>
+                <p className="muted description">{perfume.description}</p>
+              </section>
+            )}
             <Longevity average={perfume.longevityAvg} />
             <Seasons perfume={perfume} />
             <PerfumeActions perfume={perfume} />
@@ -62,7 +68,14 @@ export default function PerfumePage() {
   );
 }
 
+/**
+ * The community score of the Essenza reviews; until the first one, the source catalog's (Fragrantica)
+ * rating, which is always shown with its number of votes.
+ */
 function PerfumeHeader({ perfume }: { perfume: PerfumeDetail }) {
+  const community = perfume.ratingCount > 0;
+  const score = community ? perfume.ratingScore : (perfume.catalogRating ?? null);
+  const catalog = perfume.catalogRating != null && perfume.catalogVotes ? perfume.catalogVotes : null;
   return (
     <section className="perfume-header">
       <PerfumeImage perfumeId={perfume.id} size="large" />
@@ -70,11 +83,17 @@ function PerfumeHeader({ perfume }: { perfume: PerfumeDetail }) {
         <h2>{perfume.name}</h2>
         <small className="muted">{perfumeSubtitle(perfume, perfume.releaseYear)}</small>
         <div className="score-line">
-          <span className="score">{formatScore(perfume.ratingScore)}</span>
-          <Stars value={perfume.ratingScore} />
+          <span className="score">{formatScore(score)}</span>
+          <Stars value={score} />
         </div>
+        {catalog !== null && (
+          <small className="muted">
+            {community ? `${formatScore(perfume.catalogRating)} pe Fragrantica` : 'Scor Fragrantica'} ·{' '}
+            {formatCount(catalog, 'vot', 'voturi')}
+          </small>
+        )}
         <small className="muted">
-          {perfume.ratingCount === 1 ? '1 recenzie' : `${perfume.ratingCount} recenzii`}
+          {community ? formatCount(perfume.ratingCount, 'recenzie', 'recenzii') : 'Încă nicio recenzie în Essenza'}
         </small>
       </div>
     </section>

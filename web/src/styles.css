@@ -850,3 +850,7 @@ section > .section-title { margin-bottom: 10px; }
 .avatar-option.locked { cursor: default; }
 .avatar-option.locked .avatar { opacity: 0.45; filter: grayscale(0.8); }
 .avatar-option:disabled:not(.locked) { cursor: progress; }
+
+/* ── S05 description (source catalog) ───────────────────────────────────────────────────── */
+.perfume-header > div { display: flex; flex-direction: column; gap: 2px; }
+.description { margin: 0; font-size: 0.9375rem; line-height: 1.5; }
