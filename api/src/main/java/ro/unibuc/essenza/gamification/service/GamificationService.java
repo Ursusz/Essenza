@@ -1,0 +1,114 @@
+package ro.unibuc.essenza.gamification.service;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import ro.unibuc.essenza.common.config.EssenzaProperties;
+import ro.unibuc.essenza.gamification.domain.BadgeMetric;
+import ro.unibuc.essenza.gamification.domain.Levels;
+import ro.unibuc.essenza.gamification.domain.XpType;
+import ro.unibuc.essenza.gamification.dto.RewardSummary;
+import ro.unibuc.essenza.gamification.repository.GamificationRepository;
+import ro.unibuc.essenza.gamification.repository.GamificationRepository.Badge;
+import ro.unibuc.essenza.gamification.repository.GamificationRepository.Quest;
+
+/**
+ * The single XP award operation of the design report (3.5, steps 4–7 and 14), plus badge evaluation
+ * (step 10). Always called inside the transaction of the action that earns the points, so a rolled
+ * back action leaves no XP behind.
+ */
+@Service
+public class GamificationService {
+
+    public static final String REF_PERFUME = "PERFUME";
+    private static final String REF_QUEST = "QUEST_PROGRESS";
+
+    private final GamificationRepository repository;
+    private final ZoneId zone;
+    private final Clock clock;
+
+    public GamificationService(GamificationRepository repository, EssenzaProperties properties, Clock clock) {
+        this.repository = repository;
+        this.zone = properties.timezone();
+        this.clock = clock;
+    }
+
+    /** True when the event was recorded; false at the daily limit or for a duplicate reference. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean award(Rewards rewards, long userId, XpType type, String refType, long refId, Instant at) {
+        LocalDate day = localDay(at);
+        repository.lockUser(userId);
+        if (type.dailyLimit() > 0 && repository.countOnDay(userId, type, day) >= type.dailyLimit()) {
+            return false;
+        }
+        if (!record(rewards, userId, type, refType, refId, type.points(), day, at)) {
+            return false;
+        }
+        advanceQuests(rewards, userId, type, day, at);
+        return true;
+    }
+
+    /** Grants the badges whose thresholds are now reached; badges never give XP. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void evaluateBadges(Rewards rewards, long userId, BadgeMetric... metrics) {
+        List<Badge> missing = repository.missingBadges(userId, List.of(metrics));
+        Map<BadgeMetric, Integer> values = new EnumMap<>(BadgeMetric.class);
+        Instant now = clock.instant();
+        for (Badge badge : missing) {
+            int value = values.computeIfAbsent(badge.metric(), m -> repository.metric(userId, m));
+            if (value >= badge.threshold() && repository.grantBadge(userId, badge.code(), now)) {
+                rewards.addBadge(badge.name());
+            }
+        }
+    }
+
+    public RewardSummary summary(Rewards rewards, long userId) {
+        return new RewardSummary(rewards.xp(), Levels.level(repository.xpTotal(userId)), rewards.newBadges(),
+                rewards.completedQuests());
+    }
+
+    public LocalDate localDay(Instant at) {
+        return LocalDate.ofInstant(at, zone);
+    }
+
+    public static LocalDate weekStart(LocalDate day) {
+        return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    private boolean record(Rewards rewards, long userId, XpType type, String refType, long refId, int points,
+                           LocalDate day, Instant at) {
+        if (!repository.insertEvent(userId, type, refType, refId, points, day, at)) {
+            return false;
+        }
+        repository.addXp(userId, points);
+        rewards.addXp(points);
+        return true;
+    }
+
+    // QUEST_REWARD events never advance quests, so rewards can't chain.
+    private void advanceQuests(Rewards rewards, long userId, XpType type, LocalDate day, Instant at) {
+        if (type == XpType.QUEST_REWARD) {
+            return;
+        }
+        for (Quest quest : repository.activeQuests(type)) {
+            LocalDate periodStart = "WEEKLY".equals(quest.period()) ? weekStart(day) : day;
+            repository.advance(userId, quest, periodStart, at)
+                    .filter(GamificationRepository.ProgressStep::completed)
+                    .ifPresent(step -> {
+                        if (record(rewards, userId, XpType.QUEST_REWARD, REF_QUEST, step.id(), quest.rewardXp(),
+                                day, at)) {
+                            rewards.addQuest(quest.title());
+                        }
+                    });
+        }
+    }
+}

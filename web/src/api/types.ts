@@ -60,11 +60,18 @@ export interface Scan {
   candidates: ScanCandidate[];
 }
 
-export interface ScanConfirmation {
+/** What an action earned (design report 8.3 and 8.6); quest rewards are included in xpAwarded. */
+export interface Rewards {
+  xpAwarded: number;
+  level?: number | null;
+  newBadges?: string[];
+  completedQuests?: string[];
+}
+
+export interface ScanConfirmation extends Rewards {
   scanId: string;
   status: ScanStatus;
   perfumeId: number;
-  xpAwarded: number;
 }
 
 export interface ScanRejection {
@@ -98,6 +105,7 @@ export interface ReviewAuthor {
 
 export interface Review {
   id: number;
+  perfumeId?: number;
   author: ReviewAuthor;
   rating: number;
   longevity: number;
@@ -115,11 +123,8 @@ export interface NewReview {
 }
 
 /** 201 of POST /perfumes/{id}/reviews (design report, 8.3). */
-export interface ReviewCreated {
+export interface ReviewCreated extends Rewards {
   review: Review;
-  xpAwarded: number;
-  level: number | null;
-  newBadges: string[];
 }
 
 export type WardrobeStatus = 'OWNED' | 'WISHLIST' | 'TESTED';
@@ -134,4 +139,150 @@ export interface WardrobeItem {
 export interface WardrobeUpdate {
   item: WardrobeItem;
   xpAwarded: number;
+  newBadges?: string[];
+}
+
+export type PerfumeRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+/** A member's request to add a perfume the scan or the search didn't find; an admin reviews it. */
+export interface PerfumeRequest {
+  id: number;
+  scanId: string | null;
+  brand: string;
+  name: string;
+  concentration: string | null;
+  note: string | null;
+  status: PerfumeRequestStatus;
+  adminComment: string | null;
+  /** The catalog perfume created on approval. */
+  perfumeId: number | null;
+  /** Display name of the member; only in the admin list. */
+  requester: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export interface NewPerfumeRequest {
+  scanId?: string;
+  brand: string;
+  name: string;
+  concentration?: string;
+  note?: string;
+}
+
+/** Blank fields keep what the member wrote. */
+export interface ApprovePerfumeRequest {
+  brand?: string;
+  name?: string;
+  concentration?: string;
+  comment?: string;
+}
+
+export interface Badge {
+  code: string;
+  name: string;
+  description: string;
+  /** Null while the member hasn't earned it. */
+  awardedAt: string | null;
+}
+
+/** S11 Profil: level L starts at levelXp and the next one at nextLevelXp. */
+export interface Profile {
+  user: User;
+  level: number;
+  levelXp: number;
+  nextLevelXp: number;
+  stats: { reviews: number; scansConfirmed: number; wardrobe: number; badges: number };
+  badges: Badge[];
+}
+
+export type LeaderboardPeriod = 'WEEK' | 'MONTH' | 'ALL';
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: number;
+  displayName: string;
+  level: number;
+  points: number;
+  influencer: boolean;
+  me: boolean;
+}
+
+/** S12 Clasament: the first 50 and the member's own row (null without points in the period). */
+export interface Leaderboard {
+  period: LeaderboardPeriod;
+  entries: LeaderboardEntry[];
+  me: LeaderboardEntry | null;
+}
+
+/** S17 Misiuni. */
+export interface Quest {
+  code: string;
+  title: string;
+  period: 'DAILY' | 'WEEKLY';
+  target: number;
+  progress: number;
+  rewardXp: number;
+  completedAt: string | null;
+}
+
+export type ArticleKind = 'SEASON_PICKS' | 'PERFUME_REVIEW';
+export type ContentStatus = 'VISIBLE' | 'HIDDEN';
+
+export interface ArticleAuthor {
+  id: number;
+  displayName: string;
+  influencer: boolean;
+}
+
+/** S14 Articole: one row of the list. */
+export interface ArticleCard {
+  id: number;
+  kind: ArticleKind;
+  season: Season | null;
+  title: string;
+  excerpt: string;
+  author: ArticleAuthor;
+  perfumeCount: number;
+  createdAt: string;
+}
+
+/** S15 Articol. */
+export interface Article {
+  id: number;
+  kind: ArticleKind;
+  season: Season | null;
+  title: string;
+  body: string;
+  author: ArticleAuthor;
+  perfumes: PerfumeSummary[];
+  status: ContentStatus;
+  createdAt: string;
+  updatedAt: string;
+  /** The current member wrote it and can edit or delete it. */
+  mine: boolean;
+}
+
+/** S16 Scrie articol: 3–10 perfumes for season picks, exactly one for a perfume review. */
+export interface ArticleInput {
+  kind: ArticleKind;
+  season: Season | null;
+  title: string;
+  body: string;
+  perfumeIds: number[];
+}
+
+export type ReportTarget = 'REVIEW' | 'ARTICLE';
+
+/** A reported or hidden review or article in the admin's moderation queue. */
+export interface ModerationItem {
+  targetType: ReportTarget;
+  targetId: number;
+  reports: number;
+  reasons: string[];
+  lastReportedAt: string | null;
+  review: Review | null;
+  perfume: PerfumeSummary | null;
+  article: ArticleCard | null;
+  hidden: boolean;
 }

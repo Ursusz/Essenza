@@ -36,6 +36,9 @@ essenza:
     jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret}
     jwt-ttl: ${JWT_TTL:PT12H}
     internal-secret: ${INTERNAL_API_SECRET:dev-only-internal}
+  # Accounts registered with these e-mails get the ADMIN role (comma-separated).
+  admin:
+    emails: ${ADMIN_EMAILS:}
   aws:
     endpoint: ${AWS_ENDPOINT_URL:http://localhost:4566}
     region: ${AWS_REGION:eu-central-1}
@@ -57,3 +60,12 @@ essenza:
   warmup:
     enabled: ${SCAN_WARMUP_ENABLED:true}
     function-name: ${SCAN_FUNCTION_NAME:scan-processor}
+  # Bayesian community score (design report 3.3): m and C.
+  rating:
+    prior-mean: 3.8
+    prior-weight: 5
+  articles:
+    daily-limit: 3
+  # Demo accounts, reviews and articles on top of the ingested catalog (see docs/demo-checklist.md).
+  demo:
+    seed: ${DEMO_SEED:false}

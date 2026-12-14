@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getPerfume } from '../api/perfumes';
 import { confirmScan, getScan, rejectScan } from '../api/scans';
-import type { PerfumeDetail, Scan } from '../api/types';
+import type { PerfumeDetail, Rewards, Scan } from '../api/types';
 import { SEASONS } from '../api/types';
 import { ApiError } from '../api/client';
 import { TopBar } from '../components/TopBar';
 import { Spinner } from '../components/Spinner';
 import { Stars } from '../components/Stars';
 import { AddToWardrobe } from '../components/AddToWardrobe';
+import { PerfumeImage } from '../components/PerfumeImage';
+import { RewardExtras } from '../components/RewardNotice';
 import { formatScore, LONGEVITY_LABELS, longevityStep, perfumeSubtitle, SEASON_LABELS } from '../lib/format';
 
 /** S05 Fișa parfumului (F-G03): community data instead of marketing copy. */
@@ -33,7 +35,7 @@ export default function PerfumePage() {
     };
   }, [perfumeId]);
 
-  const xpFromCandidate = (location.state as { xpAwarded?: number } | null)?.xpAwarded;
+  const fromCandidate = (location.state as { rewards?: Rewards } | null)?.rewards;
 
   return (
     <>
@@ -52,7 +54,7 @@ export default function PerfumePage() {
             <Longevity average={perfume.longevityAvg} />
             <Seasons perfume={perfume} />
             <PerfumeActions perfume={perfume} />
-            {scanId && <ScanConfirmation scanId={scanId} perfumeId={perfume.id} initialXp={xpFromCandidate} />}
+            {scanId && <ScanConfirmation scanId={scanId} perfumeId={perfume.id} initialRewards={fromCandidate} />}
           </>
         )}
       </div>
@@ -63,7 +65,7 @@ export default function PerfumePage() {
 function PerfumeHeader({ perfume }: { perfume: PerfumeDetail }) {
   return (
     <section className="perfume-header">
-      <div className="photo-placeholder large" aria-hidden="true" />
+      <PerfumeImage perfumeId={perfume.id} size="large" />
       <div>
         <h2>{perfume.name}</h2>
         <small className="muted">{perfumeSubtitle(perfume, perfume.releaseYear)}</small>
@@ -157,10 +159,11 @@ function PerfumeActions({ perfume }: { perfume: PerfumeDetail }) {
  * Only after a scan: "Da, este acesta" confirms it, "Nu este acesta" goes to the candidates (S04b).
  * Confirming is the only moment a scan earns XP (design report, 8.6).
  */
-function ScanConfirmation({ scanId, perfumeId, initialXp }: { scanId: string; perfumeId: number; initialXp?: number }) {
+function ScanConfirmation({ scanId, perfumeId, initialRewards }: { scanId: string; perfumeId: number; initialRewards?: Rewards }) {
   const navigate = useNavigate();
   const [scan, setScan] = useState<Scan | null>(null);
-  const [xp, setXp] = useState<number | undefined>(initialXp);
+  const [rewards, setRewards] = useState<Rewards | undefined>(initialRewards);
+  const xp = rewards?.xpAwarded;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -178,9 +181,12 @@ function ScanConfirmation({ scanId, perfumeId, initialXp }: { scanId: string; pe
 
   if (scan.status === 'CONFIRMED') {
     return (
-      <p className="notice" role="status">
-        ✓ Scanare confirmată{xp ? ` · +${xp} XP` : ''}
-      </p>
+      <>
+        <p className="notice" role="status">
+          ✓ Scanare confirmată{xp ? ` · +${xp} XP` : ''}
+        </p>
+        <RewardExtras rewards={rewards} />
+      </>
     );
   }
   if (scan.status !== 'MATCHED') return null;
@@ -190,7 +196,7 @@ function ScanConfirmation({ scanId, perfumeId, initialXp }: { scanId: string; pe
     setError(null);
     try {
       const confirmation = await confirmScan(scanId);
-      setXp(confirmation.xpAwarded);
+      setRewards(confirmation);
       setScan({ ...scan, status: 'CONFIRMED' });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Confirmarea a eșuat.');
