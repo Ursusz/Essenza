@@ -84,7 +84,7 @@ function Row({ entry }: { entry: LeaderboardEntry }) {
   return (
     <li className={entry.me ? 'leaderboard-row me' : 'leaderboard-row'}>
       <span className={`rank${entry.rank <= 3 ? ` top${entry.rank}` : ''}`}>{entry.rank}</span>
-      <Avatar name={entry.displayName} size="small" />
+      <Avatar name={entry.displayName} avatar={entry.avatar} size="small" />
       <span className="leaderboard-name">
         <strong>
           {entry.displayName}

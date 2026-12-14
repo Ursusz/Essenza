@@ -48,7 +48,7 @@ export default function HomePage() {
             </Link>
           )}
           <Link to={user ? '/profile' : '/login'} className="avatar-link" aria-label="Profil">
-            {user ? <Avatar name={user.displayName} /> : <Icon name="person" size={22} />}
+            {user ? <Avatar name={user.displayName} avatar={user.avatar} /> : <Icon name="person" size={22} />}
           </Link>
         </div>
       </header>

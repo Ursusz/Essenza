@@ -1,3 +1,5 @@
+import { avatarArt } from '../lib/avatars';
+
 const GRADIENTS = [
   ['#ff9a8b', '#ff6a88'],
   ['#a18cd1', '#7f7fd5'],
@@ -7,8 +9,31 @@ const GRADIENTS = [
   ['#c471f5', '#fa71cd'],
 ];
 
-/** Initials on a soft gradient picked from the name, like contact photos without a picture. */
-export function Avatar({ name, size = 'medium' }: { name?: string | null; size?: 'small' | 'medium' | 'large' }) {
+/**
+ * The avatar the member chose (unlocked by level), or their initials on a soft gradient picked from
+ * the name, like contact photos without a picture.
+ */
+export function Avatar({
+  name,
+  avatar,
+  size = 'medium',
+}: {
+  name?: string | null;
+  avatar?: string | null;
+  size?: 'small' | 'medium' | 'large';
+}) {
+  const art = avatarArt(avatar);
+  if (art) {
+    return (
+      <span
+        className={`avatar art ${size}`}
+        style={{ backgroundImage: `linear-gradient(135deg, ${art.from}, ${art.to})` }}
+        aria-hidden="true"
+      >
+        {art.emoji}
+      </span>
+    );
+  }
   const clean = (name ?? '').trim();
   const initials = clean
     .split(/\s+/)

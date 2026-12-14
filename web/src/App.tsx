@@ -25,6 +25,7 @@ import WriteArticlePage from './pages/WriteArticlePage';
 import AdminPage from './pages/AdminPage';
 import AdminModerationPage from './pages/AdminModerationPage';
 import NotificationsPage from './pages/NotificationsPage';
+import AvatarPage from './pages/AvatarPage';
 import { NotificationsProvider } from './notifications/NotificationsContext';
 
 /** S01–S06, S13–S15 are public; S07–S12, S16 and S17 need an account (design report, 5.1). */
@@ -55,6 +56,7 @@ export function AppRoutes() {
           />
           <Route path="leaderboard" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
           <Route path="quests" element={<RequireAuth><QuestsPage /></RequireAuth>} />
+          <Route path="profile/avatar" element={<RequireAuth><AvatarPage /></RequireAuth>} />
           <Route path="articles/new" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />
           <Route path="articles/:articleId" element={<ArticlePage />} />
           <Route path="articles/:articleId/edit" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />

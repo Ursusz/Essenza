@@ -1,24 +1,33 @@
 package ro.unibuc.essenza.gamification.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import ro.unibuc.essenza.auth.dto.UserView;
 import ro.unibuc.essenza.auth.service.CurrentUser;
+import ro.unibuc.essenza.gamification.dto.AvatarRequest;
+import ro.unibuc.essenza.gamification.dto.AvatarsView;
 import ro.unibuc.essenza.gamification.dto.LeaderboardPeriod;
 import ro.unibuc.essenza.gamification.dto.LeaderboardView;
 import ro.unibuc.essenza.gamification.dto.ProfileView;
 import ro.unibuc.essenza.gamification.dto.QuestView;
+import ro.unibuc.essenza.gamification.service.AvatarService;
 import ro.unibuc.essenza.gamification.service.GamificationQueryService;
 
 @RestController
 public class GamificationController {
 
     private final GamificationQueryService queries;
+    private final AvatarService avatars;
     private final CurrentUser currentUser;
 
-    public GamificationController(GamificationQueryService queries, CurrentUser currentUser) {
+    public GamificationController(GamificationQueryService queries, AvatarService avatars, CurrentUser currentUser) {
         this.queries = queries;
+        this.avatars = avatars;
         this.currentUser = currentUser;
     }
 
@@ -35,5 +44,15 @@ public class GamificationController {
     @GetMapping("/me/profile")
     public ProfileView profile() {
         return queries.profile(currentUser.requireId());
+    }
+
+    @GetMapping("/me/avatars")
+    public AvatarsView avatars() {
+        return avatars.avatars(currentUser.requireId());
+    }
+
+    @PutMapping("/me/avatar")
+    public UserView chooseAvatar(@Valid @RequestBody AvatarRequest request) {
+        return avatars.choose(currentUser.requireId(), request.code());
     }
 }

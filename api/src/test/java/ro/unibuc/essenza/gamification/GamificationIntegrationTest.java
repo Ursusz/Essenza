@@ -68,8 +68,15 @@ class GamificationIntegrationTest extends IntegrationTest {
         confirm(member, perfume)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.xpAwarded").value(5))
-                .andExpect(jsonPath("$.level").value(1))
-                .andExpect(jsonPath("$.newBadges", contains("Prima scanare")));
+                .andExpect(jsonPath("$.level").value(2))
+                .andExpect(jsonPath("$.newBadges", contains("Prima scanare")))
+                .andExpect(jsonPath("$.unlockedAvatars", contains("Trandafir")))
+                .andExpect(jsonPath("$.progress.level").value(2))
+                .andExpect(jsonPath("$.progress.xp").value(5))
+                .andExpect(jsonPath("$.progress.levelXp").value(5))
+                .andExpect(jsonPath("$.progress.nextLevelXp").value(25))
+                .andExpect(jsonPath("$.progress.scansToNextLevel").value(4))
+                .andExpect(jsonPath("$.progress.nextAvatar").value("Floare de cireș"));
 
         // Same perfume, same day: no XP, but the confirmation still succeeds.
         confirm(member, perfume)
@@ -106,7 +113,8 @@ class GamificationIntegrationTest extends IntegrationTest {
         UUID scan = scans.withResult(ScanStatus.MATCHED, null, perfume, perfume);
         mvc.perform(post("/api/v1/scans/{id}/confirm", scan).with(accounts.member().bearer()))
                 .andExpect(jsonPath("$.xpAwarded").value(0))
-                .andExpect(jsonPath("$.level").doesNotExist());
+                .andExpect(jsonPath("$.level").doesNotExist())
+                .andExpect(jsonPath("$.progress").doesNotExist());
     }
 
     @Test
@@ -135,9 +143,11 @@ class GamificationIntegrationTest extends IntegrationTest {
         mvc.perform(get("/api/v1/me/profile").with(member.bearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.xpTotal").value(125))
-                .andExpect(jsonPath("$.level").value(2))
+                .andExpect(jsonPath("$.level").value(5))
                 .andExpect(jsonPath("$.levelXp").value(100))
-                .andExpect(jsonPath("$.nextLevelXp").value(300))
+                .andExpect(jsonPath("$.nextLevelXp").value(150))
+                .andExpect(jsonPath("$.scansToNextLevel").value(5))
+                .andExpect(jsonPath("$.nextAvatar").value("Briză marină"))
                 .andExpect(jsonPath("$.stats.scansConfirmed").value(1))
                 .andExpect(jsonPath("$.stats.badges").value(1))
                 .andExpect(jsonPath("$.badges.length()").value(7))
@@ -206,9 +216,63 @@ class GamificationIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void avatarsUnlockWithTheLevelAndOnlyUnlockedOnesCanBeChosen() throws Exception {
+        Account member = accounts.member();
+        mvc.perform(get("/api/v1/me/avatars").with(member.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.level").value(1))
+                .andExpect(jsonPath("$.current").doesNotExist())
+                .andExpect(jsonPath("$.avatars.length()").value(14))
+                .andExpect(jsonPath("$.avatars[?(@.code == 'LAVENDER')].unlocked", contains(true)))
+                .andExpect(jsonPath("$.avatars[?(@.code == 'ROSE')].minLevel", contains(2)))
+                .andExpect(jsonPath("$.avatars[?(@.code == 'ROSE')].unlocked", contains(false)));
+
+        avatar(member, "\"ROSE\"")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("AVATAR_LOCKED"));
+        avatar(member, "\"UNICORN\"").andExpect(status().isNotFound());
+
+        avatar(member, "\"LAVENDER\"")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").value("LAVENDER"));
+        mvc.perform(get("/api/v1/auth/me").with(member.bearer())).andExpect(jsonPath("$.avatar").value("LAVENDER"));
+
+        community.xp(member.id(), 5, Instant.now());
+        avatar(member, "\"ROSE\"").andExpect(status().isOk());
+        mvc.perform(get("/api/v1/me/avatars").with(member.bearer()))
+                .andExpect(jsonPath("$.level").value(2))
+                .andExpect(jsonPath("$.current").value("ROSE"))
+                .andExpect(jsonPath("$.avatars[?(@.code == 'ROSE')].unlocked", contains(true)));
+        mvc.perform(get("/api/v1/leaderboard").param("period", "ALL").with(member.bearer()))
+                .andExpect(jsonPath("$.me.avatar").value("ROSE"));
+
+        avatar(member, "null")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").doesNotExist());
+    }
+
+    @Test
+    void theScanReaching25XpGivesLevelThreeAndItsAvatar() throws Exception {
+        Account member = accounts.member();
+        community.xp(member.id(), 20, Instant.now());
+
+        confirm(member, catalog.perfume("LevelUp"))
+                .andExpect(jsonPath("$.level").value(3))
+                .andExpect(jsonPath("$.unlockedAvatars", contains("Floare de cireș")))
+                .andExpect(jsonPath("$.progress.scansToNextLevel").value(5))
+                .andExpect(jsonPath("$.progress.nextAvatar").value("Cafea"));
+        confirm(member, catalog.perfume("SameLevel"))
+                .andExpect(jsonPath("$.level").value(3))
+                .andExpect(jsonPath("$.unlockedAvatars", empty()));
+    }
+
+    @Test
     void questsAndProfileNeedAnAccount() throws Exception {
         mvc.perform(get("/api/v1/quests")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/me/profile")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/me/avatars")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/v1/me/avatar").contentType(MediaType.APPLICATION_JSON).content("{\"code\": null}"))
+                .andExpect(status().isUnauthorized());
     }
 
     private ResultActions confirm(Account member, long perfume) throws Exception {
@@ -219,6 +283,11 @@ class GamificationIntegrationTest extends IntegrationTest {
     private ResultActions wardrobe(Account member, long perfume, String status) throws Exception {
         return mvc.perform(put("/api/v1/wardrobe/{id}", perfume).with(member.bearer())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"status\": \"" + status + "\"}"));
+    }
+
+    private ResultActions avatar(Account member, String codeJson) throws Exception {
+        return mvc.perform(put("/api/v1/me/avatar").with(member.bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"code\": " + codeJson + "}"));
     }
 
     private String role(long userId) {

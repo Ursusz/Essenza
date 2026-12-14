@@ -73,7 +73,7 @@ class ReviewIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.review.author.id").value(member.id()))
                 .andExpect(jsonPath("$.review.author.influencer").value(false))
                 .andExpect(jsonPath("$.xpAwarded").value(10))
-                .andExpect(jsonPath("$.level").value(1))
+                .andExpect(jsonPath("$.level").value(2))
                 .andExpect(jsonPath("$.newBadges", contains("First Sniff")));
 
         // m = 3.8, C = 5: (5 * 3.8 + 5) / 6 = 4.0

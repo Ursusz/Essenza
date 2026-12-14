@@ -130,7 +130,7 @@ function ReviewCard({ review, viewerId, isAdmin, onHidden }: CardProps) {
   return (
     <li className="review-card">
       <div className="review-head">
-        <Avatar name={review.author.displayName} />
+        <Avatar name={review.author.displayName} avatar={review.author.avatar} />
         <div className="review-author">
           <strong>
             {review.author.displayName}

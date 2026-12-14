@@ -34,6 +34,10 @@ public class AppUser {
     @Column(name = "xp_total", nullable = false)
     private int xpTotal;
 
+    /** Chosen by the member among the avatars unlocked by their level; null for the initials. */
+    @Column(name = "avatar_code", length = 30)
+    private String avatarCode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -70,6 +74,10 @@ public class AppUser {
 
     public int getXpTotal() {
         return xpTotal;
+    }
+
+    public String getAvatarCode() {
+        return avatarCode;
     }
 
     public Instant getCreatedAt() {

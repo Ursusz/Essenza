@@ -1,8 +1,17 @@
 import { api, json } from './client';
-import type { Leaderboard, LeaderboardPeriod, Profile, Quest } from './types';
+import type { Avatars, Leaderboard, LeaderboardPeriod, Profile, Quest, User } from './types';
 
 export function getProfile(): Promise<Profile> {
   return api<Profile>('/me/profile');
+}
+
+export function getAvatars(): Promise<Avatars> {
+  return api<Avatars>('/me/avatars');
+}
+
+/** Null goes back to the initials; a locked avatar answers 403 AVATAR_LOCKED. */
+export function chooseAvatar(code: string | null): Promise<User> {
+  return api<User>('/me/avatar', json('PUT', { code }));
 }
 
 export function getLeaderboard(period: LeaderboardPeriod): Promise<Leaderboard> {

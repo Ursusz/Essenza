@@ -16,6 +16,7 @@ import ro.unibuc.essenza.common.config.EssenzaProperties;
 import ro.unibuc.essenza.gamification.domain.BadgeMetric;
 import ro.unibuc.essenza.gamification.domain.Levels;
 import ro.unibuc.essenza.gamification.domain.XpType;
+import ro.unibuc.essenza.gamification.dto.LevelProgress;
 import ro.unibuc.essenza.gamification.dto.RewardSummary;
 import ro.unibuc.essenza.gamification.repository.GamificationRepository;
 import ro.unibuc.essenza.gamification.repository.GamificationRepository.Badge;
@@ -72,8 +73,14 @@ public class GamificationService {
     }
 
     public RewardSummary summary(Rewards rewards, long userId) {
-        return new RewardSummary(rewards.xp(), Levels.level(repository.xpTotal(userId)), rewards.newBadges(),
-                rewards.completedQuests());
+        int xpTotal = repository.xpTotal(userId);
+        int level = Levels.level(xpTotal);
+        int previousLevel = Levels.level(xpTotal - rewards.xp());
+        List<String> unlockedAvatars = level > previousLevel
+                ? repository.avatarsUnlockedBetween(previousLevel, level) : List.of();
+        LevelProgress progress = LevelProgress.of(xpTotal, repository.avatarOfLevel(level + 1).orElse(null));
+        return new RewardSummary(rewards.xp(), level, rewards.newBadges(), rewards.completedQuests(), unlockedAvatars,
+                progress);
     }
 
     public LocalDate localDay(Instant at) {

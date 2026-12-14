@@ -60,12 +60,29 @@ export interface Scan {
   candidates: ScanCandidate[];
 }
 
+/**
+ * Where the member stands: the level starts at levelXp and the next one at nextLevelXp; scansToNextLevel
+ * confirmed scans close the gap and the next level unlocks nextAvatar (null when it unlocks none).
+ */
+export interface LevelProgress {
+  level: number;
+  xp: number;
+  levelXp: number;
+  nextLevelXp: number;
+  scansToNextLevel: number;
+  nextAvatar: string | null;
+}
+
 /** What an action earned (design report 8.3 and 8.6); quest rewards are included in xpAwarded. */
 export interface Rewards {
   xpAwarded: number;
   level?: number | null;
   newBadges?: string[];
   completedQuests?: string[];
+  /** Names of the avatars a level-up unlocked. */
+  unlockedAvatars?: string[];
+  /** Progress towards the next level after the action; null when nothing was earned. */
+  progress?: LevelProgress | null;
 }
 
 export interface ScanConfirmation extends Rewards {
@@ -87,6 +104,8 @@ export interface User {
   displayName: string;
   role: Role;
   xpTotal: number;
+  /** Code of the chosen avatar (lib/avatars.ts); null or missing for the initials. */
+  avatar?: string | null;
 }
 
 /** POST /auth/login and /auth/register (F-M01): a JWT for the Authorization header and the account. */
@@ -101,6 +120,7 @@ export interface ReviewAuthor {
   level: number | null;
   /** Read from the author's current role when the list is served (F-I01). */
   influencer: boolean;
+  avatar?: string | null;
 }
 
 export interface Review {
@@ -192,6 +212,8 @@ export interface Profile {
   level: number;
   levelXp: number;
   nextLevelXp: number;
+  scansToNextLevel: number;
+  nextAvatar: string | null;
   stats: { reviews: number; scansConfirmed: number; wardrobe: number; badges: number };
   badges: Badge[];
 }
@@ -202,6 +224,7 @@ export interface LeaderboardEntry {
   rank: number;
   userId: number;
   displayName: string;
+  avatar?: string | null;
   level: number;
   points: number;
   influencer: boolean;
@@ -213,6 +236,21 @@ export interface Leaderboard {
   period: LeaderboardPeriod;
   entries: LeaderboardEntry[];
   me: LeaderboardEntry | null;
+}
+
+/** An avatar of the picker, unlocked once the member's level reaches minLevel. */
+export interface AvatarOption {
+  code: string;
+  name: string;
+  minLevel: number;
+  unlocked: boolean;
+}
+
+/** GET /me/avatars: the member's level and chosen avatar (null for the initials). */
+export interface Avatars {
+  level: number;
+  current: string | null;
+  avatars: AvatarOption[];
 }
 
 /** S17 Misiuni. */

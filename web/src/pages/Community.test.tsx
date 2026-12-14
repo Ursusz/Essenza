@@ -43,6 +43,8 @@ describe('S11, S12, S17 gamification', () => {
           level: 2,
           levelXp: 100,
           nextLevelXp: 300,
+          scansToNextLevel: 35,
+          nextAvatar: 'Floare de cireș',
           stats: { reviews: 2, scansConfirmed: 4, wardrobe: 3, badges: 1 },
           badges: [badge('FIRST_SCAN', 'Prima scanare', '2026-12-12T10:00:00Z'), badge('EXPLORER', 'Explorer', null)],
         },
@@ -53,7 +55,9 @@ describe('S11, S12, S17 gamification', () => {
 
     expect(await screen.findByText('Nivel 2')).toBeTruthy();
     expect(screen.getByText('125 / 300 XP')).toBeTruthy();
-    expect(screen.getByText('Încă 175 XP până la nivelul 3')).toBeTruthy();
+    expect(
+      screen.getByText('Mai ai nevoie de 35 de scanări (175 XP) pentru nivelul 3 și avatarul Floare de cireș'),
+    ).toBeTruthy();
     expect(screen.getByText('Prima scanare')).toBeTruthy();
     expect(screen.getByText('Descriere Explorer')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Misiuni' }).getAttribute('href')).toBe('/quests');

@@ -82,7 +82,7 @@ public class AuthService {
     @Transactional(readOnly = true)
     public Map<Long, UserCard> cards(Collection<Long> userIds) {
         return users.findAllById(userIds).stream().collect(Collectors.toMap(AppUser::getId,
-                u -> new UserCard(u.getId(), u.getDisplayName(), u.getRole(), u.getXpTotal())));
+                u -> new UserCard(u.getId(), u.getDisplayName(), u.getRole(), u.getXpTotal(), u.getAvatarCode())));
     }
 
     /** Recipients of the admin notifications. */

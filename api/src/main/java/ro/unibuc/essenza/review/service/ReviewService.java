@@ -129,7 +129,7 @@ public class ReviewService {
         RewardSummary summary = gamification.summary(rewards, userId);
         UserCard author = auth.cards(Set.of(userId)).get(userId);
         return new ReviewCreated(view(review, author), summary.xpAwarded(), summary.level(), summary.newBadges(),
-                summary.completedQuests());
+                summary.completedQuests(), summary.unlockedAvatars(), summary.progress());
     }
 
     @Transactional(readOnly = true)
@@ -172,8 +172,9 @@ public class ReviewService {
 
     private static ReviewView view(Review review, UserCard author) {
         ReviewAuthor reviewAuthor = author == null
-                ? new ReviewAuthor(review.getUserId(), "Utilizator", null, false)
-                : new ReviewAuthor(author.id(), author.displayName(), Levels.level(author.xpTotal()), author.influencer());
+                ? new ReviewAuthor(review.getUserId(), "Utilizator", null, false, null)
+                : new ReviewAuthor(author.id(), author.displayName(), Levels.level(author.xpTotal()), author.influencer(),
+                        author.avatar());
         String photoUrl = review.getPhotoKey() == null ? null
                 : ApiPaths.PUBLIC_V1 + "/reviews/" + review.getId() + "/photo";
         return new ReviewView(review.getId(), review.getPerfumeId(), reviewAuthor, review.getRating(),

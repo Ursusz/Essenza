@@ -23,6 +23,9 @@ public class GamificationRepository {
     public record ProgressStep(long id, boolean completed) {
     }
 
+    public record Avatar(String code, String name, int minLevel) {
+    }
+
     private final JdbcTemplate jdbc;
 
     public GamificationRepository(JdbcTemplate jdbc) {
@@ -101,5 +104,32 @@ public class GamificationRepository {
 
     public int xpTotal(long userId) {
         return jdbc.queryForObject("SELECT xp_total FROM app_user WHERE id = ?", Integer.class, userId);
+    }
+
+    public List<Avatar> avatars() {
+        return jdbc.query("SELECT code, name, min_level FROM avatar ORDER BY min_level, code",
+                (rs, row) -> new Avatar(rs.getString(1), rs.getString(2), rs.getInt(3)));
+    }
+
+    public Optional<Avatar> avatar(String code) {
+        return jdbc.query("SELECT code, name, min_level FROM avatar WHERE code = ?",
+                (rs, row) -> new Avatar(rs.getString(1), rs.getString(2), rs.getInt(3)), code).stream().findFirst();
+    }
+
+    /** Names of the avatars a level-up from {@code fromLevel} to {@code toLevel} unlocks. */
+    public List<String> avatarsUnlockedBetween(int fromLevel, int toLevel) {
+        return jdbc.queryForList("""
+                SELECT name FROM avatar WHERE min_level > ? AND min_level <= ? ORDER BY min_level, code
+                """, String.class, fromLevel, toLevel);
+    }
+
+    /** Name of the avatar unlocked at exactly this level, if any. */
+    public Optional<String> avatarOfLevel(int level) {
+        return jdbc.queryForList("SELECT name FROM avatar WHERE min_level = ? ORDER BY code", String.class, level)
+                .stream().findFirst();
+    }
+
+    public void setAvatar(long userId, String code) {
+        jdbc.update("UPDATE app_user SET avatar_code = ? WHERE id = ?", code, userId);
     }
 }

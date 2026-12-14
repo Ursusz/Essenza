@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Spinner } from '../components/Spinner';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
+import { LevelProgress } from '../components/LevelProgress';
 import { formatDate } from '../lib/format';
 import { badgeText, useNotifications } from '../notifications/NotificationsContext';
 
@@ -39,7 +40,16 @@ export default function ProfilePage() {
       </header>
       <div className="content profile">
         <div className="profile-head">
-          <Avatar name={profile?.user.displayName ?? user?.displayName} size="large" />
+          <Link to="/profile/avatar" className="avatar-edit" aria-label="Schimbă avatarul">
+            <Avatar
+              name={profile?.user.displayName ?? user?.displayName}
+              avatar={profile ? profile.user.avatar : user?.avatar}
+              size="large"
+            />
+            <span className="avatar-edit-hint" aria-hidden="true">
+              ✎
+            </span>
+          </Link>
           <div className="profile-name">
             <h2>{profile?.user.displayName ?? user?.displayName}</h2>
             <small className="muted">{user?.email}</small>
@@ -58,7 +68,14 @@ export default function ProfilePage() {
         {!profile && !error && <Spinner />}
         {profile && (
           <>
-            <LevelProgress profile={profile} />
+            <LevelProgress
+              level={profile.level}
+              xp={profile.user.xpTotal}
+              levelXp={profile.levelXp}
+              nextLevelXp={profile.nextLevelXp}
+              scansToNextLevel={profile.scansToNextLevel}
+              nextAvatar={profile.nextAvatar}
+            />
             <dl className="stats">
               <div>
                 <dt>Recenzii</dt>
@@ -120,27 +137,5 @@ export default function ProfilePage() {
         </div>
       </div>
     </>
-  );
-}
-
-function LevelProgress({ profile }: { profile: Profile }) {
-  const xp = profile.user.xpTotal;
-  const span = Math.max(1, profile.nextLevelXp - profile.levelXp);
-  const share = Math.min(1, Math.max(0, (xp - profile.levelXp) / span));
-  return (
-    <section className="level" aria-label="Nivel">
-      <div className="level-line">
-        <strong>Nivel {profile.level}</strong>
-        <small className="muted">
-          {xp} / {profile.nextLevelXp} XP
-        </small>
-      </div>
-      <span className="bar thick" aria-hidden="true">
-        <span style={{ width: `${share * 100}%` }} />
-      </span>
-      <small className="muted">
-        Încă {profile.nextLevelXp - xp} XP până la nivelul {profile.level + 1}
-      </small>
-    </section>
   );
 }

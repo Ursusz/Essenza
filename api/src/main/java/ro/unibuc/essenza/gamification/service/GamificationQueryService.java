@@ -20,6 +20,7 @@ import ro.unibuc.essenza.gamification.dto.BadgeView;
 import ro.unibuc.essenza.gamification.dto.LeaderboardEntry;
 import ro.unibuc.essenza.gamification.dto.LeaderboardPeriod;
 import ro.unibuc.essenza.gamification.dto.LeaderboardView;
+import ro.unibuc.essenza.gamification.dto.LevelProgress;
 import ro.unibuc.essenza.gamification.dto.ProfileView;
 import ro.unibuc.essenza.gamification.dto.QuestView;
 
@@ -41,7 +42,7 @@ public class GamificationQueryService {
                        rank() OVER (ORDER BY points DESC) AS rnk,
                        row_number() OVER (ORDER BY points DESC, last_at, user_id) AS rn
                   FROM totals)
-            SELECT r.rnk, r.rn, r.user_id, u.display_name, u.xp_total, r.points, u.role
+            SELECT r.rnk, r.rn, r.user_id, u.display_name, u.avatar_code, u.xp_total, r.points, u.role
               FROM ranked r JOIN app_user u ON u.id = r.user_id
              WHERE r.rn <= ? OR r.user_id = ?
              ORDER BY r.rn
@@ -54,7 +55,7 @@ public class GamificationQueryService {
                        row_number() OVER (ORDER BY xp_total DESC, id) AS rn
                   FROM app_user
                  WHERE xp_total > 0)
-            SELECT r.rnk, r.rn, r.user_id, u.display_name, u.xp_total, r.points, u.role
+            SELECT r.rnk, r.rn, r.user_id, u.display_name, u.avatar_code, u.xp_total, r.points, u.role
               FROM ranked r JOIN app_user u ON u.id = r.user_id
              WHERE r.rn <= ? OR r.user_id = ?
              ORDER BY r.rn
@@ -119,6 +120,9 @@ public class GamificationQueryService {
     public ProfileView profile(long userId) {
         UserView user = auth.get(userId);
         int level = Levels.level(user.xpTotal());
+        String nextAvatar = jdbc.queryForList("SELECT name FROM avatar WHERE min_level = ? ORDER BY code",
+                String.class, level + 1).stream().findFirst().orElse(null);
+        LevelProgress progress = LevelProgress.of(user.xpTotal(), nextAvatar);
         List<BadgeView> badges = jdbc.query("""
                 SELECT b.code, b.name, b.description, ub.awarded_at
                   FROM badge b
@@ -131,7 +135,8 @@ public class GamificationQueryService {
                 count("SELECT count(*) FROM scan WHERE user_id = ? AND status = 'CONFIRMED'", userId),
                 count("SELECT count(*) FROM wardrobe_item WHERE user_id = ?", userId),
                 (int) badges.stream().filter(b -> b.awardedAt() != null).count());
-        return new ProfileView(user, level, Levels.xpForLevel(level), Levels.xpForLevel(level + 1), stats, badges);
+        return new ProfileView(user, level, progress.levelXp(), progress.nextLevelXp(), progress.scansToNextLevel(),
+                progress.nextAvatar(), stats, badges);
     }
 
     private int count(String sql, long userId) {
@@ -141,8 +146,8 @@ public class GamificationQueryService {
     private static LeaderboardEntry entry(ResultSet rs, long me) throws SQLException {
         long userId = rs.getLong("user_id");
         return new LeaderboardEntry(rs.getInt("rnk"), userId, rs.getString("display_name"),
-                Levels.level(rs.getInt("xp_total")), rs.getInt("points"), "INFLUENCER".equals(rs.getString("role")),
-                userId == me);
+                rs.getString("avatar_code"), Levels.level(rs.getInt("xp_total")), rs.getInt("points"),
+                "INFLUENCER".equals(rs.getString("role")), userId == me);
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {
