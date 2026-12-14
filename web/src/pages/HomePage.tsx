@@ -1,9 +1,20 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { Avatar } from '../components/Avatar';
+import { Icon, IconName } from '../components/Icon';
+
+const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [
+  { to: '/wardrobe', label: 'Garderoba mea', icon: 'wardrobe' },
+  { to: '/leaderboard', label: 'Clasament', icon: 'trophy' },
+  { to: '/quests', label: 'Misiuni', icon: 'target' },
+  { to: '/search', label: 'Căutare manuală', icon: 'search' },
+];
 
 /** S02 Acasă: scanning is one tap away (NF-Q03). */
 export default function HomePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [query, setQuery] = useState('');
 
   const search = (e: FormEvent) => {
@@ -15,15 +26,20 @@ export default function HomePage() {
   return (
     <div className="home">
       <header className="home-header">
-        <span className="logo">ESSENZA</span>
-        <Link to="/profile" className="avatar" aria-label="Profil" />
+        <div>
+          <span className="logo">ESSENZA</span>
+          <h1 className="home-greeting">{user ? `Bună, ${user.displayName.split(' ')[0]}` : 'Descoperă parfumul'}</h1>
+        </div>
+        <Link to={user ? '/profile' : '/login'} className="avatar-link" aria-label="Profil">
+          {user ? <Avatar name={user.displayName} /> : <Icon name="person" size={22} />}
+        </Link>
       </header>
 
       <form onSubmit={search} role="search">
         <input
           className="input"
           type="search"
-          placeholder="Caută parfum sau brand..."
+          placeholder="Caută parfum sau brand"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Caută parfum sau brand"
@@ -31,12 +47,12 @@ export default function HomePage() {
       </form>
 
       <Link to="/scan" className="scan-card">
+        <span className="liquid" aria-hidden="true">
+          <span className="wave back" />
+          <span className="wave front" />
+        </span>
         <span className="scan-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="30" height="30">
-            <rect x="3" y="6" width="18" height="14" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
-            <circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" />
-            <path d="M8 6l1.5-2h5L16 6" fill="none" stroke="currentColor" strokeWidth="2" />
-          </svg>
+          <Icon name="camera" size={30} />
         </span>
         <strong>Scanează parfumul</strong>
         <small>Fotografiază sticla sau cutia</small>
@@ -44,10 +60,14 @@ export default function HomePage() {
 
       <h2 className="section-title">Scurtături</h2>
       <div className="shortcuts">
-        <Link to="/wardrobe" className="shortcut">Garderoba mea</Link>
-        <Link to="/leaderboard" className="shortcut">Clasament</Link>
-        <Link to="/quests" className="shortcut">Misiuni</Link>
-        <Link to="/search" className="shortcut">Căutare manuală</Link>
+        {SHORTCUTS.map((s) => (
+          <Link key={s.to} to={s.to} className="shortcut">
+            <span className="shortcut-icon">
+              <Icon name={s.icon} size={22} />
+            </span>
+            {s.label}
+          </Link>
+        ))}
       </div>
 
       <h2 className="section-title">Cum funcționează</h2>
