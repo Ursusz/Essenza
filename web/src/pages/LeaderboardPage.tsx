@@ -4,6 +4,7 @@ import type { Leaderboard, LeaderboardEntry, LeaderboardPeriod } from '../api/ty
 import { ApiError } from '../api/client';
 import { TopBar } from '../components/TopBar';
 import { Spinner } from '../components/Spinner';
+import { Avatar } from '../components/Avatar';
 
 const PERIODS: { period: LeaderboardPeriod; label: string }[] = [
   { period: 'WEEK', label: 'Săptămâna' },
@@ -83,6 +84,7 @@ function Row({ entry }: { entry: LeaderboardEntry }) {
   return (
     <li className={entry.me ? 'leaderboard-row me' : 'leaderboard-row'}>
       <span className={`rank${entry.rank <= 3 ? ` top${entry.rank}` : ''}`}>{entry.rank}</span>
+      <Avatar name={entry.displayName} size="small" />
       <span className="leaderboard-name">
         <strong>
           {entry.displayName}

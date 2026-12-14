@@ -1,11 +1,14 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { BottomNav } from './BottomNav';
+import { Ambient } from './Ambient';
 
 /** Screens reachable from the bottom navigation. */
 export function TabLayout() {
+  const { pathname } = useLocation();
   return (
     <div className="screen with-nav">
-      <main className="content">
+      <Ambient />
+      <main className="content page" key={pathname}>
         <Outlet />
       </main>
       <BottomNav />
@@ -15,9 +18,13 @@ export function TabLayout() {
 
 /** Full-screen flows (scan, results, forms), with a back arrow instead of the navigation. */
 export function FlowLayout() {
+  const { pathname } = useLocation();
   return (
     <div className="screen">
-      <Outlet />
+      <Ambient />
+      <div className="page" key={pathname}>
+        <Outlet />
+      </div>
     </div>
   );
 }

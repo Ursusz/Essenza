@@ -5,6 +5,8 @@ import type { Profile } from '../api/types';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Spinner } from '../components/Spinner';
+import { Avatar } from '../components/Avatar';
+import { Icon } from '../components/Icon';
 import { formatDate } from '../lib/format';
 
 /** S11 Profil (F-M01, F-M06, F-M08): level and XP progress, statistics, badges, quests and leaderboard. */
@@ -35,7 +37,7 @@ export default function ProfilePage() {
       </header>
       <div className="content profile">
         <div className="profile-head">
-          <div className="avatar large" aria-hidden="true" />
+          <Avatar name={profile?.user.displayName ?? user?.displayName} size="large" />
           <div className="profile-name">
             <h2>{profile?.user.displayName ?? user?.displayName}</h2>
             <small className="muted">{user?.email}</small>
@@ -75,9 +77,11 @@ export default function ProfilePage() {
             </dl>
             <div className="actions row tight">
               <Link className="btn" to="/quests">
+                <Icon name="target" size={20} />
                 Misiuni
               </Link>
               <Link className="btn" to="/leaderboard">
+                <Icon name="trophy" size={20} />
                 Clasament
               </Link>
             </div>

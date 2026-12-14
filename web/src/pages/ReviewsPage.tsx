@@ -6,6 +6,7 @@ import type { PerfumeDetail, Review, Rewards, Season } from '../api/types';
 import { moderate } from '../api/moderation';
 import { useAuth } from '../auth/AuthContext';
 import { ReportButton } from '../components/ReportButton';
+import { Avatar } from '../components/Avatar';
 import { RewardExtras } from '../components/RewardNotice';
 import { SEASONS } from '../api/types';
 import { ApiError } from '../api/client';
@@ -63,7 +64,7 @@ export default function ReviewsPage() {
           </div>
         )}
 
-        <div className="chips" role="group" aria-label="Filtru sezon">
+        <div className="chips scroll" role="group" aria-label="Filtru sezon">
           <button type="button" className="chip" aria-pressed={!season} onClick={() => setSeason(undefined)}>
             Toate
           </button>
@@ -129,7 +130,7 @@ function ReviewCard({ review, viewerId, isAdmin, onHidden }: CardProps) {
   return (
     <li className="review-card">
       <div className="review-head">
-        <span className="avatar" aria-hidden="true" />
+        <Avatar name={review.author.displayName} />
         <div className="review-author">
           <strong>
             {review.author.displayName}

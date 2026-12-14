@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { Icon } from './Icon';
 
 interface Props {
   title: string;
@@ -13,7 +14,7 @@ export function TopBar({ title, backTo, dark }: Props) {
   return (
     <header className={dark ? 'top-bar dark' : 'top-bar'}>
       <button type="button" className="back" onClick={back} aria-label="Înapoi">
-        ‹
+        <Icon name="chevronLeft" size={26} />
       </button>
       <h1>{title}</h1>
       <span className="back" aria-hidden="true" />

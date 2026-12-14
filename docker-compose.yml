@@ -55,6 +55,9 @@ services:
       # Lambda containers reach Floci as http://floci:4566 (injected as AWS_ENDPOINT_URL)
       # and the api as http://api:8080, on the same network.
       FLOCI_HOSTNAME: floci
+      # Keep S3 (catalog images) on the floci-data volume; the default keeps it in memory.
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /data
       FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: essenza-net
       # Loading PyTorch takes longer than the default 10 s.
       FLOCI_SERVICES_LAMBDA_INIT_TIMEOUT_SECONDS: "60"
