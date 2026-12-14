@@ -45,7 +45,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(V1 + "/admin/**").hasRole("ADMIN")
                         .requestMatchers(V1 + "/auth/me", V1 + "/me/**", V1 + "/quests", V1 + "/wardrobe/**",
-                                V1 + "/perfume-requests/**").authenticated()
+                                V1 + "/perfume-requests/**", V1 + "/notifications/**").authenticated()
                         .requestMatchers(HttpMethod.POST, V1 + "/perfumes/*/reviews", V1 + "/reviews/*/report",
                                 V1 + "/articles", V1 + "/articles/*/report").authenticated()
                         .requestMatchers(HttpMethod.PUT, V1 + "/articles/*").authenticated()

@@ -46,11 +46,20 @@ public class ContentReportRepository {
                 rs.getTimestamp("last").toInstant()), limit);
     }
 
-    public void resolve(ReportTarget target, long targetId, Instant at) {
-        jdbc.update("""
+    public int openCount(ReportTarget target, long targetId) {
+        Integer count = jdbc.queryForObject("""
+                SELECT count(*) FROM content_report WHERE target_type = ? AND target_id = ? AND resolved_at IS NULL
+                """, Integer.class, target.name(), targetId);
+        return count == null ? 0 : count;
+    }
+
+    /** Closes the open reports of the content and returns who had reported it. */
+    public List<Long> resolve(ReportTarget target, long targetId, Instant at) {
+        return jdbc.queryForList("""
                 UPDATE content_report SET resolved_at = ?
                  WHERE target_type = ? AND target_id = ? AND resolved_at IS NULL
-                """, Timestamp.from(at), target.name(), targetId);
+                RETURNING reporter_id
+                """, Long.class, Timestamp.from(at), target.name(), targetId);
     }
 
     private static List<String> strings(Array array) throws java.sql.SQLException {
