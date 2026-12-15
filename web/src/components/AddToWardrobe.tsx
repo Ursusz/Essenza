@@ -8,7 +8,7 @@ import { loginPath } from '../auth/RequireAuth';
 import { WARDROBE_TABS } from '../lib/format';
 import { RewardExtras } from './RewardNotice';
 
-/** "+ Garderobă" on S05: a visitor goes to S01 first and comes back to the perfume page. */
+/** "+ Colecție" on S05: a visitor goes to S01 first and comes back to the perfume page. */
 export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
   const { isMember } = useAuth();
   const navigate = useNavigate();
@@ -44,7 +44,7 @@ export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
   return (
     <div className="add-wardrobe">
       <button type="button" className="btn" onClick={start} aria-expanded={open}>
-        {saved ? `✓ ${savedLabel}` : '+ Garderobă'}
+        {saved ? `✓ ${savedLabel}` : '+ Colecție'}
       </button>
       {open && (
         <div className="menu" role="menu">

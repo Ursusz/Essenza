@@ -54,13 +54,13 @@ export default function ScentPage() {
                   </p>
                 )}
                 <small className="muted">
-                  Din {profile.basedOn} parfumuri din garderobă, scanate sau notate. Pe fișa fiecărui parfum vezi cât
+                  Din {profile.basedOn} parfumuri din colecție, scanate sau notate. Pe fișa fiecărui parfum vezi cât
                   de bine ți se potrivește.
                 </small>
               </>
             ) : (
               <p className="empty-state">
-                Adaugă în garderobă sau notează cel puțin 2 parfumuri și îți arătăm ce familii de note îți plac.
+                Adaugă în colecție sau notează cel puțin 2 parfumuri și îți arătăm ce familii de note îți plac.
               </p>
             )}
           </section>
@@ -76,7 +76,7 @@ export default function ScentPage() {
               </span>
             </div>
             <small className="muted">
-              Fiecare parfum pe care îl scanezi, îl notezi sau îl ai în garderobă îți descoperă notele. +1 XP pentru
+              Fiecare parfum pe care îl scanezi, îl notezi sau îl ai în colecție îți descoperă notele. +1 XP pentru
               fiecare notă nouă.
             </small>
             <ul className="atlas-families">

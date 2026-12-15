@@ -103,7 +103,7 @@ export default function ProfilePage() {
                 <dd>{profile.stats.scansConfirmed}</dd>
               </div>
               <div>
-                <dt>Garderobă</dt>
+                <dt>Colecție</dt>
                 <dd>{profile.stats.wardrobe}</dd>
               </div>
               <div>

@@ -8,7 +8,7 @@ import { Icon, IconName } from '../components/Icon';
 import { badgeText, useNotifications } from '../notifications/NotificationsContext';
 
 const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [
-  { to: '/wardrobe', label: 'Garderoba mea', icon: 'wardrobe' },
+  { to: '/wardrobe', label: 'Colecția mea', icon: 'wardrobe' },
   { to: '/leaderboard', label: 'Clasament', icon: 'trophy' },
   { to: '/quests', label: 'Misiuni', icon: 'target' },
   { to: '/search', label: 'Căutare manuală', icon: 'search' },

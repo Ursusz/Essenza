@@ -6,7 +6,7 @@ import { badgeText, useNotifications } from '../notifications/NotificationsConte
 const TABS: { to: string; label: string; icon: IconName; end: boolean }[] = [
   { to: '/', label: 'Acasă', icon: 'home', end: true },
   { to: '/articles', label: 'Articole', icon: 'articles', end: false },
-  { to: '/wardrobe', label: 'Garderobă', icon: 'wardrobe', end: false },
+  { to: '/wardrobe', label: 'Colecție', icon: 'wardrobe', end: false },
   { to: '/profile', label: 'Profil', icon: 'person', end: false },
 ];
 

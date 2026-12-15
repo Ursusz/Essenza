@@ -7,7 +7,7 @@ import { PerfumeRow } from '../components/PerfumeRow';
 import { Spinner } from '../components/Spinner';
 import { WARDROBE_TABS } from '../lib/format';
 
-/** S10 Garderoba mea (F-M02): Deținute, Dorite, Testate. */
+/** S10 Colecția mea (F-M02): Deținute, Dorite, Testate. */
 export default function WardrobePage() {
   const [items, setItems] = useState<WardrobeItem[] | null>(null);
   const [tab, setTab] = useState<WardrobeStatus>('OWNED');
@@ -17,7 +17,7 @@ export default function WardrobePage() {
   useEffect(() => {
     getWardrobe()
       .then(setItems)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Garderoba nu a putut fi încărcată.'));
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Colecția nu a putut fi încărcată.'));
   }, []);
 
   const move = async (item: WardrobeItem, status: WardrobeStatus) => {
@@ -48,7 +48,7 @@ export default function WardrobePage() {
   return (
     <>
       <header className="page-header center">
-        <h1>Garderoba mea</h1>
+        <h1>Colecția mea</h1>
       </header>
       <div className="content">
         <div className="chips tabs" role="tablist">
@@ -105,7 +105,7 @@ export default function WardrobePage() {
                     </button>
                   ))}
                   <button type="button" role="menuitem" className="danger" onClick={() => remove(item)}>
-                    Șterge din garderobă
+                    Șterge din colecție
                   </button>
                 </div>
               )}

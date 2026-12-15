@@ -19,7 +19,7 @@ describe('S01 and member-only screens', () => {
     fireEvent.change(screen.getByPlaceholderText('Parolă'), { target: { value: 'secret-password' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Autentificare' }).at(-1)!);
 
-    expect(await screen.findByText('Garderoba mea')).toBeTruthy();
+    expect(await screen.findByText('Colecția mea')).toBeTruthy();
     expect(await screen.findByText('Aventus')).toBeTruthy();
     expect(localStorage.getItem('essenza.token')).toBe('jwt-123');
     const wardrobeCall = calls.find((c) => c.path === '/wardrobe');

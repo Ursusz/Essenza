@@ -39,7 +39,7 @@ describe('S10 wardrobe', () => {
     });
 
     renderApp('/perfumes/7', { member: true });
-    fireEvent.click(await screen.findByRole('button', { name: '+ Garderobă' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+ Colecție' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Dorit' }));
 
     expect(await screen.findByText('+5 XP')).toBeTruthy();
@@ -50,7 +50,7 @@ describe('S10 wardrobe', () => {
     mockApi({ 'GET /perfumes/7': { body: perfumeDetail(7, 'Aventus') } });
 
     renderApp('/perfumes/7');
-    fireEvent.click(await screen.findByRole('button', { name: '+ Garderobă' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+ Colecție' }));
 
     expect(await screen.findByText('Continuă ca vizitator')).toBeTruthy();
   });

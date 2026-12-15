@@ -67,7 +67,7 @@ export default function MemberPage() {
                 <dd>{profile.scans}</dd>
               </div>
               <div>
-                <dt>Garderobă</dt>
+                <dt>Colecție</dt>
                 <dd>{profile.wardrobe}</dd>
               </div>
               <div>
