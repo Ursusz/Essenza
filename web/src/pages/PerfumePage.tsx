@@ -11,6 +11,9 @@ import { Stars } from '../components/Stars';
 import { AddToWardrobe } from '../components/AddToWardrobe';
 import { PerfumeImage } from '../components/PerfumeImage';
 import { RewardExtras } from '../components/RewardNotice';
+import { getMatch } from '../api/engage';
+import type { Match } from '../api/types';
+import { useAuth } from '../auth/AuthContext';
 import { formatCount, formatScore, LONGEVITY_LABELS, longevityStep, perfumeSubtitle, SEASON_LABELS } from '../lib/format';
 
 /** S05 Fișa parfumului (F-G03): community data instead of marketing copy. */
@@ -50,6 +53,7 @@ export default function PerfumePage() {
         {perfume && (
           <>
             <PerfumeHeader perfume={perfume} />
+            <MatchLine perfumeId={perfume.id} />
             <Pyramid perfume={perfume} />
             {perfume.description && (
               <section>
@@ -72,6 +76,41 @@ export default function PerfumePage() {
  * The community score of the Essenza reviews; until the first one, the source catalog's (Fragrantica)
  * rating, which is always shown with its number of votes.
  */
+/** For members: how close the perfume is to their scent profile, and whether it is a hunt target. */
+function MatchLine({ perfumeId }: { perfumeId: number }) {
+  const { isMember } = useAuth();
+  const [match, setMatch] = useState<Match | null>(null);
+  useEffect(() => {
+    if (!isMember) return;
+    let cancelled = false;
+    getMatch(perfumeId)
+      .then((m) => !cancelled && setMatch(m))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [perfumeId, isMember]);
+  if (!match || (match.match == null && !match.huntTarget)) return null;
+  const tone = match.match == null ? '' : match.match >= 70 ? ' high' : match.match >= 40 ? ' mid' : ' low';
+  return (
+    <div className="match-line">
+      {match.match != null && (
+        <Link to="/profile/scent" className={`match-pill${tone}`}>
+          <span className="match-ring" style={{ ['--p' as string]: `${match.match}` }} aria-hidden="true" />
+          <span>
+            <strong>{match.match}%</strong> potrivire cu gustul tău
+          </span>
+        </Link>
+      )}
+      {match.huntTarget && (
+        <Link to="/hunt" className="hunt-pill">
+          🎯 Țintă în vânătoarea săptămânii
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function PerfumeHeader({ perfume }: { perfume: PerfumeDetail }) {
   const community = perfume.ratingCount > 0;
   const score = community ? perfume.ratingScore : (perfume.catalogRating ?? null);

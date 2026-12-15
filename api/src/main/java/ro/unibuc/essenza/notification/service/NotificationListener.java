@@ -6,6 +6,7 @@ import java.util.Locale;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import ro.unibuc.essenza.gamification.event.InfluencersChosen;
+import ro.unibuc.essenza.social.event.UserFollowed;
 import ro.unibuc.essenza.moderation.domain.ReportTarget;
 import ro.unibuc.essenza.moderation.event.ContentReported;
 import ro.unibuc.essenza.moderation.event.ReportsResolved;
@@ -82,6 +83,12 @@ public class NotificationListener {
             notifications.toUser(event.userId(), NotificationType.PERFUME_REQUEST_REJECTED, "Cerere respinsă",
                     "Cererea pentru " + event.perfume() + " a fost respinsă." + comment, REQUESTS_LINK);
         }
+    }
+
+    @EventListener
+    public void on(UserFollowed event) {
+        notifications.toUser(event.followeeId(), NotificationType.NEW_FOLLOWER, "Un urmăritor nou",
+                event.followerName() + " a început să te urmărească.", "/users/" + event.followerId());
     }
 
     @EventListener

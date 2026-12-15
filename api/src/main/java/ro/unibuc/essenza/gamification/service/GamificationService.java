@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ro.unibuc.essenza.common.config.EssenzaProperties;
 import ro.unibuc.essenza.gamification.domain.BadgeMetric;
 import ro.unibuc.essenza.gamification.domain.Levels;
+import ro.unibuc.essenza.gamification.domain.Streak;
 import ro.unibuc.essenza.gamification.domain.XpType;
 import ro.unibuc.essenza.gamification.dto.LevelProgress;
 import ro.unibuc.essenza.gamification.dto.RewardSummary;
@@ -32,6 +33,9 @@ public class GamificationService {
 
     public static final String REF_PERFUME = "PERFUME";
     private static final String REF_QUEST = "QUEST_PROGRESS";
+    private static final String REF_STREAK = "STREAK";
+    /** Days, bonus XP and whether a badge comes with it (STREAK_7, STREAK_30). */
+    private static final int[][] STREAK_MILESTONES = {{7, 25, 1}, {30, 100, 1}, {100, 300, 0}};
 
     private final GamificationRepository repository;
     private final ZoneId zone;
@@ -55,7 +59,52 @@ public class GamificationService {
             return false;
         }
         advanceQuests(rewards, userId, type, day, at);
+        if (repository.countAllOnDay(userId, day) == 1) {
+            extendStreak(rewards, userId, day, at);
+        }
         return true;
+    }
+
+    /** For rewards whose value isn't fixed by the type (streak milestones, hunt, quests); no quest progress. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean awardPoints(Rewards rewards, long userId, XpType type, String refType, long refId, int points,
+                               Instant at) {
+        repository.lockUser(userId);
+        return record(rewards, userId, type, refType, refId, points, localDay(at), at);
+    }
+
+    /** A badge granted by a feature rather than by a metric (streaks, the weekly hunt). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void grantBadge(Rewards rewards, long userId, String code) {
+        if (repository.grantBadge(userId, code, clock.instant())) {
+            repository.badgeName(code).ifPresent(rewards::addBadge);
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void highlight(Rewards rewards, String text) {
+        rewards.addHighlight(text);
+    }
+
+    public Streak streak(long userId) {
+        LocalDate today = localDay(clock.instant());
+        return Streak.of(repository.activeDays(userId, today.minusDays(Streak.MAX_DAYS)), today);
+    }
+
+    // Runs on the day's first event: the streak grows by one, and the milestones pay once per streak.
+    private void extendStreak(Rewards rewards, long userId, LocalDate day, Instant at) {
+        Streak streak = Streak.of(repository.activeDays(userId, day.minusDays(Streak.MAX_DAYS)), day);
+        rewards.streak(streak.current());
+        for (int[] milestone : STREAK_MILESTONES) {
+            int days = milestone[0];
+            if (streak.current() >= days && record(rewards, userId, XpType.STREAK_BONUS, REF_STREAK,
+                    streak.start().toEpochDay() * 1000 + days, milestone[1], day, at)) {
+                rewards.addHighlight("Serie de " + days + " zile la rând! +" + milestone[1] + " XP");
+                if (milestone[2] == 1) {
+                    grantBadge(rewards, userId, "STREAK_" + days);
+                }
+            }
+        }
     }
 
     /** Grants the badges whose thresholds are now reached; badges never give XP. */
@@ -80,7 +129,11 @@ public class GamificationService {
                 ? repository.avatarsUnlockedBetween(previousLevel, level) : List.of();
         LevelProgress progress = LevelProgress.of(xpTotal, repository.avatarOfLevel(level + 1).orElse(null));
         return new RewardSummary(rewards.xp(), level, rewards.newBadges(), rewards.completedQuests(), unlockedAvatars,
-                progress);
+                progress, rewards.highlights(), rewards.streak());
+    }
+
+    public LocalDate today() {
+        return localDay(clock.instant());
     }
 
     public LocalDate localDay(Instant at) {

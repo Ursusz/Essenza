@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { voteHelpful } from '../api/engage';
+import { loginPath } from '../auth/RequireAuth';
 import { getPerfume } from '../api/perfumes';
 import { getReviews, influencersFirst } from '../api/reviews';
 import type { PerfumeDetail, Review, Rewards, Season } from '../api/types';
@@ -107,6 +109,39 @@ export default function ReviewsPage() {
   );
 }
 
+/** "Utilă": the author earns XP for each vote; helpful reviews move up the list. */
+function HelpfulButton({ review, own, member }: { review: Review; own: boolean; member: boolean }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [count, setCount] = useState(review.helpful ?? 0);
+  const [voted, setVoted] = useState(review.votedByMe ?? false);
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    if (!member) {
+      navigate(loginPath(location.pathname));
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await voteHelpful(review.id, !voted);
+      setCount(result.helpful);
+      setVoted(result.voted);
+    } catch {
+      // The count stays as it was.
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (own) {
+    return count > 0 ? <small className="muted">👍 {count === 1 ? 'O persoană a găsit-o utilă' : `${count} persoane au găsit-o utilă`}</small> : null;
+  }
+  return (
+    <button type="button" className={voted ? 'helpful on' : 'helpful'} aria-pressed={voted} onClick={toggle} disabled={busy}>
+      👍 Utilă{count > 0 ? ` · ${count}` : ''}
+    </button>
+  );
+}
+
 interface CardProps {
   review: Review;
   viewerId?: number;
@@ -149,6 +184,7 @@ function ReviewCard({ review, viewerId, isAdmin, onHidden }: CardProps) {
         {review.photoUrl && <img src={review.photoUrl} alt="Poza reală a parfumului" loading="lazy" />}
       </div>
       <div className="review-actions">
+        <HelpfulButton review={review} own={review.author.id === viewerId} member={viewerId !== undefined} />
         {isAdmin ? (
           <button type="button" className="link-button small danger" onClick={hide}>
             Ascunde (moderare)

@@ -11,7 +11,16 @@ public enum XpType {
     SCAN_CONFIRM(5, 5),
     REVIEW_AFTER_SCAN(5, 0),
     AUTH_AFTER_SCAN(5, 0),
-    QUEST_REWARD(0, 0);
+    QUEST_REWARD(0, 0),
+    // Engagement (V11): a note seen for the first time, streak milestones, the weekly hunt, the daily
+    // guess and helpful votes received on one's reviews.
+    NOTE_DISCOVERY(1, 0),
+    STREAK_BONUS(0, 0),
+    HUNT_TARGET(15, 0),
+    HUNT_COMPLETE(50, 0),
+    GUESS_PLAYED(3, 0),
+    GUESS_WIN(10, 0),
+    HELPFUL_VOTE(2, 20);
 
     private final int points;
     private final int dailyLimit;

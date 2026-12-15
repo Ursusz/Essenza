@@ -14,5 +14,7 @@ public enum NotificationType {
     /** To the member: their perfume request was approved. */
     PERFUME_REQUEST_APPROVED,
     /** To the member: their perfume request was rejected. */
-    PERFUME_REQUEST_REJECTED
+    PERFUME_REQUEST_REJECTED,
+    /** To the member: someone started following them. */
+    NEW_FOLLOWER
 }

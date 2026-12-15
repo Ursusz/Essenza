@@ -14,6 +14,7 @@ import ro.unibuc.essenza.gamification.domain.BadgeMetric;
 import ro.unibuc.essenza.gamification.domain.XpType;
 import ro.unibuc.essenza.gamification.service.GamificationService;
 import ro.unibuc.essenza.gamification.service.Rewards;
+import ro.unibuc.essenza.gamification.service.ScentService;
 import ro.unibuc.essenza.wardrobe.domain.WardrobeItem;
 import ro.unibuc.essenza.wardrobe.domain.WardrobeStatus;
 import ro.unibuc.essenza.wardrobe.dto.WardrobeItemView;
@@ -27,10 +28,12 @@ public class WardrobeService {
     private final WardrobeItemRepository items;
     private final PerfumeLookupService perfumes;
     private final GamificationService gamification;
+    private final ScentService scent;
     private final Clock clock;
 
     public WardrobeService(WardrobeItemRepository items, PerfumeLookupService perfumes,
-                           GamificationService gamification, Clock clock) {
+                           GamificationService gamification, ScentService scent, Clock clock) {
+        this.scent = scent;
         this.items = items;
         this.perfumes = perfumes;
         this.gamification = gamification;
@@ -62,8 +65,12 @@ public class WardrobeService {
         // Only the first addition of a perfume ever earns XP (the event key), moving between tabs never does.
         Rewards rewards = new Rewards();
         gamification.award(rewards, userId, XpType.WARDROBE_ADD, GamificationService.REF_PERFUME, perfumeId, now);
+        if (status != WardrobeStatus.WISHLIST) {
+            scent.discover(rewards, userId, perfumeId, now);
+        }
         gamification.evaluateBadges(rewards, userId, BadgeMetric.WARDROBE_OWNED_COUNT);
-        return new WardrobeUpdateResponse(view(item, perfume), rewards.xp(), rewards.newBadges());
+        return new WardrobeUpdateResponse(view(item, perfume), rewards.xp(), rewards.newBadges(), rewards.highlights(),
+                rewards.streak());
     }
 
     @Transactional

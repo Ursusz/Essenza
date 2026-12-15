@@ -17,7 +17,7 @@ const ISSUE_TIPS: Record<QualityIssue, string> = {
   TOO_BRIGHT: 'Evită lumina directă și reflexiile de pe sticlă',
 };
 
-const GENERAL_TIPS = ['Cuprinde eticheta în întregime', 'Evită reflexiile de pe sticlă'];
+const GENERAL_TIPS = ['Cuprinde toată sticla în cadru', 'Evită reflexiile de pe sticlă'];
 
 export function tipsFor(issues: QualityIssue[]): string[] {
   return [...new Set([...issues.map((i) => ISSUE_TIPS[i]), ...GENERAL_TIPS])];

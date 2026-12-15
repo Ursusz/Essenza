@@ -86,6 +86,10 @@ export interface Rewards {
   unlockedAvatars?: string[];
   /** Progress towards the next level after the action; null when nothing was earned. */
   progress?: LevelProgress | null;
+  /** New notes in the atlas, hunt targets found, streak milestones: one line each. */
+  highlights?: string[];
+  /** The streak, when this was the member's first action of the day. */
+  streak?: number | null;
 }
 
 export interface ScanConfirmation extends Rewards {
@@ -136,6 +140,9 @@ export interface Review {
   body: string | null;
   photoUrl: string | null;
   createdAt: string;
+  /** "Utilă" votes, and whether the current member gave one. */
+  helpful?: number;
+  votedByMe?: boolean;
 }
 
 export interface NewReview {
@@ -159,10 +166,8 @@ export interface WardrobeItem {
 }
 
 /** PUT /wardrobe/{perfumeId}: only the first addition of a perfume earns XP (design report, 8.5). */
-export interface WardrobeUpdate {
+export interface WardrobeUpdate extends Rewards {
   item: WardrobeItem;
-  xpAwarded: number;
-  newBadges?: string[];
 }
 
 export type PerfumeRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -219,6 +224,7 @@ export interface Profile {
   nextAvatar: string | null;
   stats: { reviews: number; scansConfirmed: number; wardrobe: number; badges: number };
   badges: Badge[];
+  streak?: StreakInfo;
 }
 
 export type LeaderboardPeriod = 'WEEK' | 'MONTH' | 'ALL';
@@ -346,4 +352,104 @@ export interface AppNotification {
   link: string | null;
   createdAt: string;
   read: boolean;
+}
+
+/** Days in a row with an action; activeToday is false while today's is still to do. */
+export interface StreakInfo {
+  current: number;
+  best: number;
+  activeToday: boolean;
+}
+
+/** S02 at a glance: the streak, today's guess and this week's hunt. */
+export interface Today {
+  streak: StreakInfo;
+  guessPlayed: boolean;
+  huntFound: number;
+  huntTotal: number;
+}
+
+export interface AtlasFamily {
+  family: string;
+  label: string;
+  discovered: number;
+  total: number;
+  /** The discovered notes of this family. */
+  notes: string[];
+}
+
+/** Every note of the catalog by family; a note is discovered once a tried perfume has it. */
+export interface Atlas {
+  discovered: number;
+  total: number;
+  families: AtlasFamily[];
+}
+
+/** The member's taste from owned, tested, scanned and rated perfumes; ready from 2 perfumes. */
+export interface ScentProfile {
+  ready: boolean;
+  basedOn: number;
+  families: { family: string; label: string; share: number }[];
+  topNotes: string[];
+}
+
+export interface Match {
+  /** 0–100, null without a scent profile. */
+  match: number | null;
+  huntTarget: boolean;
+}
+
+export interface Hunt {
+  weekStart: string;
+  weekEnd: string;
+  found: number;
+  targetXp: number;
+  completeXp: number;
+  targets: { perfume: PerfumeSummary; found: boolean }[];
+}
+
+export interface Guess {
+  day: string;
+  number: number;
+  clues: { top: string[]; middle: string[]; base: string[]; releaseYear: number | null; concentration: string | null };
+  options: PerfumeSummary[];
+  /** Only after playing: what was chosen and the answer. */
+  attempt: { chosenId: number; correct: boolean; answerId: number } | null;
+  stats: { played: number; wins: number };
+}
+
+export interface GuessResult {
+  correct: boolean;
+  answer: PerfumeSummary;
+  rewards: Rewards;
+}
+
+export interface MemberCard {
+  id: number;
+  displayName: string;
+  avatar: string | null;
+  level: number;
+  influencer: boolean;
+  following: boolean;
+}
+
+export interface Activity {
+  kind: 'SCAN' | 'REVIEW';
+  member: MemberCard;
+  perfume: PerfumeSummary;
+  rating: number | null;
+  at: string;
+}
+
+export interface MemberProfile {
+  member: MemberCard;
+  xpTotal: number;
+  reviews: number;
+  scans: number;
+  wardrobe: number;
+  badges: number;
+  followers: number;
+  following: number;
+  me: boolean;
+  recent: Activity[];
 }

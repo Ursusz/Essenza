@@ -48,6 +48,9 @@ public class SecurityConfig {
                                 V1 + "/perfume-requests/**", V1 + "/notifications/**").authenticated()
                         .requestMatchers(HttpMethod.POST, V1 + "/perfumes/*/reviews", V1 + "/reviews/*/report",
                                 V1 + "/articles", V1 + "/articles/*/report").authenticated()
+                        .requestMatchers(V1 + "/users", V1 + "/users/**", V1 + "/perfumes/*/match").authenticated()
+                        .requestMatchers(HttpMethod.POST, V1 + "/guess", V1 + "/reviews/*/helpful").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, V1 + "/reviews/*/helpful").authenticated()
                         .requestMatchers(HttpMethod.PUT, V1 + "/articles/*").authenticated()
                         .requestMatchers(HttpMethod.DELETE, V1 + "/articles/*").authenticated()
                         // Visitors can scan, search and read (design report, 2); member-only actions

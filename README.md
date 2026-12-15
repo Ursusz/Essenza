@@ -83,6 +83,28 @@ cd ../.. && docker compose restart web
 
 Alternativ, cu mkcert: `infra/certs/make-certs.sh <IP-laptop>`.
 
+### Frontend (web)
+
+Sunt doua variante; amandoua au nevoie ca `api` sa ruleze (`docker compose up -d db floci api init`).
+
+**A. Containerul `web` (ca la demo):** porneste cu `docker compose up -d` si serveste build-ul de productie
+prin nginx, pe `https://<IP-laptop>:8443`. Are nevoie de certificatul din `infra/certs/` (vezi mai sus).
+Dupa modificari in `web/`: `docker compose up -d --build web`.
+
+**B. Serverul de dezvoltare (pentru lucru pe frontend):** modificarile apar imediat, fara build.
+
+```bash
+cd web
+npm install          # prima data si cand se schimba package.json
+npm run dev          # https://localhost:5173 si https://<IP-laptop>:5173 de pe telefon
+```
+
+- Daca exista certificatul in `infra/certs/`, serverul porneste pe HTTPS (camera merge si de pe telefon);
+  fara certificat porneste pe HTTP si camera merge doar prin butonul „Galerie”.
+- Cererile `/api` sunt trimise catre `localhost:8080` (portul API-ului din Docker).
+- Node 20+; daca `npm` nu este gasit in PowerShell si folosesti fnm: `fnm env --use-on-cd | Out-String | Invoke-Expression`.
+- Teste: `npm test`; verificarea tipurilor si build-ul: `npm run build`.
+
 ## Dezvoltare locala
 
 - API: `cd api && mvn spring-boot:run`

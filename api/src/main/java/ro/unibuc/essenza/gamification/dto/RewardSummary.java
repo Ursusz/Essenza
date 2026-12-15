@@ -7,9 +7,10 @@ import java.util.List;
  * the avatars unlocked by a level-up and the progress towards the next level (null when nothing was earned).
  */
 public record RewardSummary(int xpAwarded, Integer level, List<String> newBadges, List<String> completedQuests,
-                            List<String> unlockedAvatars, LevelProgress progress) {
+                            List<String> unlockedAvatars, LevelProgress progress, List<String> highlights,
+                            Integer streak) {
 
     public static RewardSummary none() {
-        return new RewardSummary(0, null, List.of(), List.of(), List.of(), null);
+        return new RewardSummary(0, null, List.of(), List.of(), List.of(), null, List.of(), null);
     }
 }
