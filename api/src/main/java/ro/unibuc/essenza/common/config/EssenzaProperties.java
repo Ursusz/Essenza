@@ -54,7 +54,8 @@ public record EssenzaProperties(
             @DecimalMin("0.0") @DecimalMax("1.0") double tauLow,
             @DecimalMin("0.0") @DecimalMax("1.0") double delta,
             @Min(1) int processingTimeoutSeconds,
-            @Min(1) int embeddingDimensions) {
+            @Min(1) int embeddingDimensions,
+            @Min(1) int draftTtlMinutes) {
 
         @AssertTrue(message = "tau-low must not exceed tau-high")
         public boolean isThresholdOrderValid() {
@@ -63,6 +64,10 @@ public record EssenzaProperties(
 
         public Duration processingTimeout() {
             return Duration.ofSeconds(processingTimeoutSeconds);
+        }
+
+        public Duration draftTtl() {
+            return Duration.ofMinutes(draftTtlMinutes);
         }
     }
 }

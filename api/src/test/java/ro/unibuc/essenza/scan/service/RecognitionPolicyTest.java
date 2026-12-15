@@ -16,7 +16,7 @@ class RecognitionPolicyTest {
             ZoneId.of("Europe/Bucharest"),
             new EssenzaProperties.Security("x".repeat(32), Duration.ofHours(1), "internal"),
             null,
-            new EssenzaProperties.Scan(20, 0.85, 0.60, 0.05, 30, 1024)));
+            new EssenzaProperties.Scan(20, 0.85, 0.60, 0.05, 30, 1024, 30)));
 
     @ParameterizedTest(name = "s1={0}, s2={1} -> {2}")
     @CsvSource({

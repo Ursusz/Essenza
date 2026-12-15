@@ -1,6 +1,7 @@
 package ro.unibuc.essenza.scan;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import ro.unibuc.essenza.IntegrationTest;
 import ro.unibuc.essenza.common.config.ApiPaths;
@@ -24,6 +26,7 @@ import ro.unibuc.essenza.scan.domain.ScanStatus;
 import ro.unibuc.essenza.scan.repository.ScanRepository;
 import ro.unibuc.essenza.support.CatalogFixture;
 import ro.unibuc.essenza.support.ScanFixture;
+import ro.unibuc.essenza.support.TestPhotos;
 import ro.unibuc.essenza.support.TestVectors;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -124,6 +127,23 @@ class ScanFlowIntegrationTest extends IntegrationTest {
         sendAnalysis(receiveUploadedScanId(), "{\"qualityIssues\": [\"BLURRY\"], \"qualityScore\": 12.0}");
 
         assertThat(scans.findById(scanId).orElseThrow().getStatus()).isEqualTo(ScanStatus.REJECTED_QUALITY);
+    }
+
+    @Test
+    void onlyTheSentPhotoTriggersAnalysis() throws Exception {
+        String body = mvc.perform(multipart(ApiPaths.PUBLIC_V1 + "/scans")
+                        .file(new MockMultipartFile("photo", "p.jpg", "image/jpeg", TestPhotos.jpeg(400, 400))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID scanId = UUID.fromString(JSON.readTree(body).path("scanId").asText());
+
+        // The draft is under drafts/: no analysis while the user looks at the photo.
+        List<Message> early = sqs.receiveMessage(b -> b.queueUrl(queueUrl).waitTimeSeconds(2)).messages();
+        assertThat(early.stream().map(Message::body).filter(m -> m.contains(scanId.toString()))).isEmpty();
+
+        mvc.perform(post(ApiPaths.PUBLIC_V1 + "/scans/" + scanId + "/submit")).andExpect(status().isAccepted());
+
+        assertThat(receiveUploadedScanId()).isEqualTo(scanId);
     }
 
     @Test

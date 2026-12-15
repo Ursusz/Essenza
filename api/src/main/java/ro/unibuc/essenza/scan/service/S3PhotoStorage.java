@@ -36,4 +36,9 @@ public class S3PhotoStorage implements PhotoStorage {
             return Optional.empty();
         }
     }
+
+    @Override
+    public void delete(String key) {
+        s3.deleteObject(b -> b.bucket(bucket).key(key));
+    }
 }

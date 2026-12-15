@@ -14,6 +14,30 @@ import ro.unibuc.essenza.scan.domain.ScanStatus;
 // concurrent request updates 0 rows instead of applying the transition twice.
 public interface ScanRepository extends JpaRepository<Scan, UUID> {
 
+    /** DRAFT -> PROCESSING: the photo moves to {@code imageKey}, under uploads/. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Scan s
+               set s.status = ro.unibuc.essenza.scan.domain.ScanStatus.PROCESSING,
+                   s.imageKey = :imageKey,
+                   s.submittedAt = :submittedAt
+             where s.id = :id
+               and s.status = ro.unibuc.essenza.scan.domain.ScanStatus.DRAFT
+            """)
+    int submit(@Param("id") UUID id, @Param("imageKey") String imageKey, @Param("submittedAt") Instant submittedAt);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            delete from Scan s
+             where s.id = :id
+               and s.status = ro.unibuc.essenza.scan.domain.ScanStatus.DRAFT
+            """)
+    int deleteDraft(@Param("id") UUID id);
+
+    List<Scan> findTop100ByStatusAndCreatedAtBefore(ScanStatus status, Instant cutoff);
+
+    boolean existsByIdAndStatusNot(UUID id, ScanStatus status);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update Scan s

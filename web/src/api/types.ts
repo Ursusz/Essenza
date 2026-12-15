@@ -5,6 +5,7 @@
  */
 
 export type ScanStatus =
+  | 'DRAFT'
   | 'PROCESSING'
   | 'REJECTED_QUALITY'
   | 'MATCHED'

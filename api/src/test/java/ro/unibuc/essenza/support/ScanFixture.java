@@ -17,6 +17,14 @@ public final class ScanFixture {
         return processing(null);
     }
 
+    /** A DRAFT whose photo was never uploaded. */
+    public UUID draft(Long userId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into scan (id, user_id, image_key, status, submitted_at) values (?, ?, ?, 'DRAFT', null)",
+                id, userId, "drafts/" + id);
+        return id;
+    }
+
     public UUID processing(Long userId) {
         UUID id = UUID.randomUUID();
         jdbc.update("insert into scan (id, user_id, image_key, status) values (?, ?, ?, 'PROCESSING')",

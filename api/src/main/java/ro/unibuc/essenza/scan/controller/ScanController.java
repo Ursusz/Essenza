@@ -6,11 +6,13 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import ro.unibuc.essenza.common.config.ApiPaths;
@@ -32,13 +34,25 @@ public class ScanController {
         this.queryService = queryService;
     }
 
-    /** Multipart field "photo"; answers 202 right away, the analysis runs in scan-processor. */
+    /** Multipart field "photo"; 201 with a DRAFT: nothing is analysed until POST /scans/{id}/submit. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ScanCreatedResponse> create(@RequestPart("photo") MultipartFile photo) {
-        ScanCreatedResponse created = uploadService.submit(read(photo));
-        return ResponseEntity.accepted()
-                .location(URI.create(ApiPaths.PUBLIC_V1 + "/scans/" + created.scanId()))
+        ScanCreatedResponse created = uploadService.createDraft(read(photo));
+        return ResponseEntity.created(URI.create(ApiPaths.PUBLIC_V1 + "/scans/" + created.scanId()))
                 .body(created);
+    }
+
+    /** The user confirmed the photo: 202 right away, the analysis runs in scan-processor. */
+    @PostMapping("/{id}/submit")
+    public ResponseEntity<ScanCreatedResponse> submit(@PathVariable UUID id) {
+        return ResponseEntity.accepted().body(uploadService.submit(id));
+    }
+
+    /** "Refă poza": only a DRAFT can be deleted. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void discard(@PathVariable UUID id) {
+        uploadService.discard(id);
     }
 
     @GetMapping("/{id}")

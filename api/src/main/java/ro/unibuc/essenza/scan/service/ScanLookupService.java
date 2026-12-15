@@ -17,9 +17,10 @@ public class ScanLookupService {
         this.scans = scans;
     }
 
+    /** A DRAFT doesn't count: its photo was never analysed and the draft may still be deleted. */
     @Transactional(readOnly = true)
     public boolean exists(UUID scanId) {
-        return scans.existsById(scanId);
+        return scans.existsByIdAndStatusNot(scanId, ScanStatus.DRAFT);
     }
 
     /** The "from shelf to review" condition: the member confirmed this perfume by a scan since {@code since}. */

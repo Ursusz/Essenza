@@ -1,6 +1,7 @@
 package ro.unibuc.essenza.scan.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -72,8 +73,10 @@ public class ScanQueryService {
                 perfumeId == null ? null : summaries.get(perfumeId), candidateViews);
     }
 
+    // Counted from the moment the photo was sent: the user may look at the draft for a while first.
     private boolean isTimedOut(Scan scan) {
-        return scan.getCreatedAt().plus(scanProperties.processingTimeout()).isBefore(clock.instant());
+        Instant since = scan.getSubmittedAt() != null ? scan.getSubmittedAt() : scan.getCreatedAt();
+        return since.plus(scanProperties.processingTimeout()).isBefore(clock.instant());
     }
 
     private Scan findScan(UUID scanId) {

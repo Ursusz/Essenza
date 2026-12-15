@@ -153,6 +153,10 @@ class PerfumeRequestIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.errors.name").exists());
         submit(member, "{\"scanId\": \"" + UUID.randomUUID() + "\", \"brand\": \"B\", \"name\": \"N\"}")
                 .andExpect(status().isNotFound());
+        // A draft was never analysed, so nothing can be "not found" by it.
+        UUID draft = new ScanFixture(jdbc).draft(member.id());
+        submit(member, "{\"scanId\": \"" + draft + "\", \"brand\": \"B\", \"name\": \"N\"}")
+                .andExpect(status().isNotFound());
     }
 
     @Test

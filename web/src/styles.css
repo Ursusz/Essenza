@@ -500,6 +500,19 @@ section > .section-title { margin-bottom: 10px; }
 }
 .shutter:active:not(:disabled) { transform: scale(0.88); transition-duration: 0.1s; }
 .shutter:disabled { opacity: 0.4; cursor: default; }
+.viewfinder-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #07060c; animation: page-in 0.3s var(--ease); }
+/* Same height as the shutter row, so the viewfinder does not jump when the review buttons replace it. */
+.scan-controls.review { justify-content: center; gap: 14px; padding-top: 31px; padding-bottom: calc(35px + var(--safe-bottom)); }
+.review-button {
+  flex: 1; max-width: 170px; min-height: 58px; border-radius: 29px; border: 0; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
+  background: rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  transition: transform 0.4s var(--spring);
+}
+.review-button.primary { color: #000; background: radial-gradient(circle at 50% 35%, #fff, #e9e6ff); box-shadow: 0 0 30px rgba(155, 140, 255, 0.45); }
+.review-button:active:not(:disabled) { transform: scale(0.94); }
+.review-button:disabled { opacity: 0.4; cursor: default; }
 
 /* ── S04a–c results ─────────────────────────────────────────────────────────────────────── */
 .result { display: flex; flex-direction: column; gap: 12px; flex: 1; }

@@ -50,15 +50,18 @@ public class Scan {
     @Column(name = "confirmed_at")
     private Instant confirmedAt;
 
+    @Column(name = "submitted_at")
+    private Instant submittedAt;
+
     protected Scan() {
     }
 
-    /** A new scan, registered before its photo is uploaded (design report, 3.2, stage 1). */
+    /** A new scan, a DRAFT until the user has seen the photo and sends it to the analysis. */
     public Scan(UUID id, Long userId, String imageKey, Instant createdAt) {
         this.id = id;
         this.userId = userId;
         this.imageKey = imageKey;
-        this.status = ScanStatus.PROCESSING;
+        this.status = ScanStatus.DRAFT;
         this.createdAt = createdAt;
     }
 
@@ -100,5 +103,10 @@ public class Scan {
 
     public Instant getConfirmedAt() {
         return confirmedAt;
+    }
+
+    /** Null while DRAFT. */
+    public Instant getSubmittedAt() {
+        return submittedAt;
     }
 }

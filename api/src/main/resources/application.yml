@@ -55,6 +55,8 @@ essenza:
     delta: 0.02
     processing-timeout-seconds: 30
     embedding-dimensions: 1024
+    # A photo the user saw but neither sent nor discarded (left the page) is deleted after this.
+    draft-ttl-minutes: 30
   # Warm-up call of scan-processor when the API starts, so the first scan of the demo
   # doesn't pay the cold start of the PyTorch container (design report, 8.1).
   warmup:

@@ -12,4 +12,7 @@ public interface PhotoStorage {
 
     /** Empty when the key doesn't exist (e.g. catalog images not uploaded by the ingest job). */
     Optional<StoredObject> get(String key);
+
+    /** Deleting a key that doesn't exist is not an error. */
+    void delete(String key);
 }

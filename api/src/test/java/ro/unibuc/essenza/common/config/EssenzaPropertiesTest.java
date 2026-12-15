@@ -31,7 +31,8 @@ class EssenzaPropertiesTest {
                     "essenza.scan.tau-low=0.60",
                     "essenza.scan.delta=0.05",
                     "essenza.scan.processing-timeout-seconds=30",
-                    "essenza.scan.embedding-dimensions=1024");
+                    "essenza.scan.embedding-dimensions=1024",
+                    "essenza.scan.draft-ttl-minutes=30");
 
     @Test
     void bindsInitialRecognitionParameters() {
@@ -43,6 +44,7 @@ class EssenzaPropertiesTest {
             assertThat(properties.scan().delta()).isEqualTo(0.05);
             assertThat(properties.scan().neighbours()).isEqualTo(20);
             assertThat(properties.scan().processingTimeout()).hasSeconds(30);
+            assertThat(properties.scan().draftTtl()).hasMinutes(30);
             assertThat(properties.timezone().getId()).isEqualTo("Europe/Bucharest");
         });
     }
