@@ -26,6 +26,11 @@ import AdminPage from './pages/AdminPage';
 import AdminModerationPage from './pages/AdminModerationPage';
 import NotificationsPage from './pages/NotificationsPage';
 import AvatarPage from './pages/AvatarPage';
+import ScentPage from './pages/ScentPage';
+import HuntPage from './pages/HuntPage';
+import GuessPage from './pages/GuessPage';
+import FriendsPage from './pages/FriendsPage';
+import MemberPage from './pages/MemberPage';
 import { NotificationsProvider } from './notifications/NotificationsContext';
 
 /** S01–S06, S13–S15 are public; S07–S12, S16 and S17 need an account (design report, 5.1). */
@@ -57,6 +62,11 @@ export function AppRoutes() {
           <Route path="leaderboard" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
           <Route path="quests" element={<RequireAuth><QuestsPage /></RequireAuth>} />
           <Route path="profile/avatar" element={<RequireAuth><AvatarPage /></RequireAuth>} />
+          <Route path="profile/scent" element={<RequireAuth><ScentPage /></RequireAuth>} />
+          <Route path="hunt" element={<HuntPage />} />
+          <Route path="guess" element={<GuessPage />} />
+          <Route path="friends" element={<RequireAuth><FriendsPage /></RequireAuth>} />
+          <Route path="users/:userId" element={<RequireAuth><MemberPage /></RequireAuth>} />
           <Route path="articles/new" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />
           <Route path="articles/:articleId" element={<ArticlePage />} />
           <Route path="articles/:articleId/edit" element={<RequireAuth><WriteArticlePage /></RequireAuth>} />

@@ -129,6 +129,30 @@ public class GamificationRepository {
                 .stream().findFirst();
     }
 
+    /** Any event of the member on that day; 1 right after the day's first event. */
+    public int countAllOnDay(long userId, LocalDate day) {
+        return jdbc.queryForObject("SELECT count(*) FROM xp_event WHERE user_id = ? AND local_day = ?",
+                Integer.class, userId, day);
+    }
+
+    /** Days with at least one XP event since {@code since}, for the streak. */
+    public java.util.NavigableSet<LocalDate> activeDays(long userId, LocalDate since) {
+        return new java.util.TreeSet<>(jdbc.queryForList(
+                "SELECT DISTINCT local_day FROM xp_event WHERE user_id = ? AND local_day >= ?",
+                LocalDate.class, userId, since));
+    }
+
+    public int countEvents(long userId, XpType type, String refType, long fromRef, long toRef) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM xp_event
+                 WHERE user_id = ? AND type = ? AND ref_type = ? AND ref_id BETWEEN ? AND ?
+                """, Integer.class, userId, type.name(), refType, fromRef, toRef);
+    }
+
+    public Optional<String> badgeName(String code) {
+        return jdbc.queryForList("SELECT name FROM badge WHERE code = ?", String.class, code).stream().findFirst();
+    }
+
     public void setAvatar(long userId, String code) {
         jdbc.update("UPDATE app_user SET avatar_code = ? WHERE id = ?", code, userId);
     }

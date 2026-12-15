@@ -22,6 +22,8 @@ import ro.unibuc.essenza.common.exception.NotFoundException;
 import ro.unibuc.essenza.review.dto.NewReviewRequest;
 import ro.unibuc.essenza.review.dto.ReviewCreated;
 import ro.unibuc.essenza.review.dto.ReviewView;
+import ro.unibuc.essenza.review.dto.VoteView;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import ro.unibuc.essenza.review.service.ReviewService;
 
 @RestController
@@ -37,7 +39,17 @@ public class ReviewController {
 
     @GetMapping("/perfumes/{perfumeId}/reviews")
     public List<ReviewView> list(@PathVariable long perfumeId, @RequestParam(required = false) Season season) {
-        return reviews.list(perfumeId, season);
+        return reviews.list(perfumeId, season, currentUser.id().orElse(null));
+    }
+
+    @PostMapping("/reviews/{id}/helpful")
+    public VoteView helpful(@PathVariable long id) {
+        return reviews.vote(currentUser.requireId(), id, true);
+    }
+
+    @DeleteMapping("/reviews/{id}/helpful")
+    public VoteView notHelpful(@PathVariable long id) {
+        return reviews.vote(currentUser.requireId(), id, false);
     }
 
     /** Multipart: the review as a JSON part "review" and an optional real photo "photo". */

@@ -1,4 +1,6 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import { getToday } from '../api/engage';
+import type { Today } from '../api/types';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/Avatar';
@@ -13,6 +15,50 @@ const SHORTCUTS: { to: string; label: string; icon: IconName }[] = [
 ];
 
 /** S02 Acasă: scanning is one tap away (NF-Q03). */
+/** Today's reasons to come back: the streak, the daily guess and the weekly hunt. */
+function TodayTiles() {
+  const { user } = useAuth();
+  const [today, setToday] = useState<Today | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    getToday()
+      .then((t) => !cancelled && setToday(t))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+  const streak = today?.streak;
+  return (
+    <section className="today">
+      <div className="today-head">
+        <h2 className="section-title">Azi</h2>
+        {streak && streak.current > 0 && (
+          <Link to="/profile" className={streak.activeToday ? 'streak-chip lit' : 'streak-chip'}>
+            🔥 {streak.current} {streak.current === 1 ? 'zi' : 'zile'}
+            {!streak.activeToday && <span className="streak-hint"> · nu o pierde</span>}
+          </Link>
+        )}
+      </div>
+      <div className="today-tiles">
+        <Link to="/guess" className="today-tile guess">
+          <span className="today-emoji" aria-hidden="true">🧩</span>
+          <strong>Ghicește parfumul</strong>
+          <small>{today?.guessPlayed ? '✓ Jucat azi' : 'Jocul zilei · +13 XP'}</small>
+        </Link>
+        <Link to="/hunt" className="today-tile hunt">
+          <span className="today-emoji" aria-hidden="true">🎯</span>
+          <strong>Vânătoarea săptămânii</strong>
+          <small>
+            {today && today.huntTotal > 0 ? `${today.huntFound}/${today.huntTotal} ținte găsite` : '5 parfumuri de găsit'}
+          </small>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -73,8 +119,10 @@ export default function HomePage() {
           <Icon name="camera" size={30} />
         </span>
         <strong>Scanează parfumul</strong>
-        <small>Fotografiază sticla sau cutia</small>
+        <small>Fotografiază sticla de parfum</small>
       </Link>
+
+      <TodayTiles />
 
       <h2 className="section-title">Scurtături</h2>
       <div className="shortcuts">
@@ -90,7 +138,7 @@ export default function HomePage() {
 
       <h2 className="section-title">Cum funcționează</h2>
       <ol className="how-it-works">
-        <li>Fă o poză sticlei sau cutiei.</li>
+        <li>Fă o poză sticlei de parfum.</li>
         <li>Vezi notele, scorul comunității și recenziile.</li>
         <li>Verifică autenticitatea înainte să cumperi.</li>
       </ol>

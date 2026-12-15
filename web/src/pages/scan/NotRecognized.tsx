@@ -8,7 +8,7 @@ export function NotRecognized({ scanId }: { scanId?: string }) {
     <div className="result centered">
       <div className="circle-icon" aria-hidden="true">?</div>
       <h2>Nu am găsit parfumul în catalog</h2>
-      <p className="muted">Poate eticheta nu este vizibilă sau parfumul nu este încă în baza de date.</p>
+      <p className="muted">Poate sticla nu se vede bine în poză sau parfumul nu este încă în baza de date.</p>
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => navigate('/search')}>
           Caută manual

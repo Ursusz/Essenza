@@ -16,6 +16,8 @@ import ro.unibuc.essenza.auth.dto.UserView;
 import ro.unibuc.essenza.auth.service.AuthService;
 import ro.unibuc.essenza.common.config.EssenzaProperties;
 import ro.unibuc.essenza.gamification.domain.Levels;
+import ro.unibuc.essenza.gamification.domain.Streak;
+import ro.unibuc.essenza.gamification.dto.StreakView;
 import ro.unibuc.essenza.gamification.dto.BadgeView;
 import ro.unibuc.essenza.gamification.dto.LeaderboardEntry;
 import ro.unibuc.essenza.gamification.dto.LeaderboardPeriod;
@@ -61,6 +63,28 @@ public class GamificationQueryService {
              ORDER BY r.rn
             """;
 
+    // The member and the people they follow, all shown even with 0 points.
+    private static final String FRIENDS_RANKING = """
+            WITH members AS (
+                SELECT ? AS user_id
+                 UNION SELECT followee_id FROM follow WHERE follower_id = ?),
+            totals AS (
+                SELECT m.user_id,
+                       CASE WHEN ? THEN u.xp_total
+                            ELSE coalesce((SELECT sum(e.points) FROM xp_event e
+                                            WHERE e.user_id = m.user_id AND e.created_at >= CAST(? AS timestamptz)), 0)
+                       END::int AS points
+                  FROM members m JOIN app_user u ON u.id = m.user_id),
+            ranked AS (
+                SELECT user_id, points,
+                       rank() OVER (ORDER BY points DESC) AS rnk,
+                       row_number() OVER (ORDER BY points DESC, user_id) AS rn
+                  FROM totals)
+            SELECT r.rnk, r.rn, r.user_id, u.display_name, u.avatar_code, u.xp_total, r.points, u.role
+              FROM ranked r JOIN app_user u ON u.id = r.user_id
+             ORDER BY r.rn
+            """;
+
     private final JdbcTemplate jdbc;
     private final AuthService auth;
     private final ZoneId zone;
@@ -71,6 +95,16 @@ public class GamificationQueryService {
         this.auth = auth;
         this.zone = properties.timezone();
         this.clock = clock;
+    }
+
+    /** Only the member and the people they follow. */
+    @Transactional(readOnly = true)
+    public LeaderboardView friendsLeaderboard(LeaderboardPeriod period, long userId) {
+        Timestamp since = Timestamp.from(period == LeaderboardPeriod.ALL ? Instant.EPOCH : periodStart(period));
+        List<LeaderboardEntry> entries = jdbc.query(FRIENDS_RANKING, (rs, i) -> entry(rs, userId), userId, userId,
+                period == LeaderboardPeriod.ALL, since);
+        LeaderboardEntry mine = entries.stream().filter(LeaderboardEntry::me).findFirst().orElse(null);
+        return new LeaderboardView(period, entries, mine);
     }
 
     @Transactional(readOnly = true)
@@ -136,7 +170,10 @@ public class GamificationQueryService {
                 count("SELECT count(*) FROM wardrobe_item WHERE user_id = ?", userId),
                 (int) badges.stream().filter(b -> b.awardedAt() != null).count());
         return new ProfileView(user, level, progress.levelXp(), progress.nextLevelXp(), progress.scansToNextLevel(),
-                progress.nextAvatar(), stats, badges);
+                progress.nextAvatar(), stats, badges, StreakView.of(Streak.of(jdbc.queryForList(
+                        "SELECT DISTINCT local_day FROM xp_event WHERE user_id = ?", LocalDate.class, userId)
+                        .stream().collect(java.util.stream.Collectors.toCollection(java.util.TreeSet::new)),
+                        LocalDate.now(clock.withZone(zone)))));
     }
 
     private int count(String sql, long userId) {

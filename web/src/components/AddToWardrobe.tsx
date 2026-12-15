@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { putWardrobeItem } from '../api/wardrobe';
-import type { WardrobeStatus } from '../api/types';
+import type { WardrobeStatus, WardrobeUpdate } from '../api/types';
 import { ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { loginPath } from '../auth/RequireAuth';
@@ -14,7 +14,7 @@ export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [saved, setSaved] = useState<{ status: WardrobeStatus; xp: number; badges: string[] } | null>(null);
+  const [saved, setSaved] = useState<{ status: WardrobeStatus; xp: number; rewards: WardrobeUpdate } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,8 +30,8 @@ export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
     setBusy(true);
     setError(null);
     try {
-      const { xpAwarded, newBadges } = await putWardrobeItem(perfumeId, status);
-      setSaved({ status, xp: xpAwarded, badges: newBadges ?? [] });
+      const update = await putWardrobeItem(perfumeId, status);
+      setSaved({ status, xp: update.xpAwarded, rewards: update });
       setOpen(false);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Parfumul nu a putut fi adăugat.');
@@ -60,7 +60,7 @@ export function AddToWardrobe({ perfumeId }: { perfumeId: number }) {
           +{saved.xp} XP
         </small>
       )}
-      {saved && <RewardExtras rewards={{ newBadges: saved.badges }} />}
+      {saved && <RewardExtras rewards={{ ...saved.rewards, progress: null }} />}
       {error && (
         <small className="field-error" role="alert">
           {error}

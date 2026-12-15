@@ -8,7 +8,7 @@ import ro.unibuc.essenza.auth.dto.UserView;
  * statistics and badges.
  */
 public record ProfileView(UserView user, int level, int levelXp, int nextLevelXp, int scansToNextLevel,
-                          String nextAvatar, Stats stats, List<BadgeView> badges) {
+                          String nextAvatar, Stats stats, List<BadgeView> badges, StreakView streak) {
 
     public record Stats(int reviews, int scansConfirmed, int wardrobe, int badges) {
     }

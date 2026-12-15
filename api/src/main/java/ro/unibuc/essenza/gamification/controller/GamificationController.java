@@ -32,7 +32,11 @@ public class GamificationController {
     }
 
     @GetMapping("/leaderboard")
-    public LeaderboardView leaderboard(@RequestParam(defaultValue = "WEEK") LeaderboardPeriod period) {
+    public LeaderboardView leaderboard(@RequestParam(defaultValue = "WEEK") LeaderboardPeriod period,
+                                       @RequestParam(defaultValue = "ALL") String scope) {
+        if ("FRIENDS".equals(scope)) {
+            return queries.friendsLeaderboard(period, currentUser.requireId());
+        }
         return queries.leaderboard(period, currentUser.id().orElse(null));
     }
 

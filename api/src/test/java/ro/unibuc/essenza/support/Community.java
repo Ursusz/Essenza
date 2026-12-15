@@ -47,4 +47,13 @@ public final class Community {
         return jdbc.queryForObject("INSERT INTO perfume (brand_id, name, concentration) VALUES (?, ?, 'EDP') RETURNING id",
                 Long.class, brandId, name);
     }
+
+    /** A perfume the weekly hunt and the daily guess may pick: catalog votes and a catalog photo. */
+    public void popular(long perfumeId, int votes) {
+        jdbc.update("UPDATE perfume SET catalog_votes = ?, catalog_rating = 4.2 WHERE id = ?", votes, perfumeId);
+        jdbc.update("""
+                INSERT INTO perfume_image (perfume_id, image_key, embedding, model_version)
+                VALUES (?, ?, CAST(? AS vector), 'test-popular')
+                """, perfumeId, "catalog/" + UUID.randomUUID(), TestVectors.toJson(TestVectors.query()));
+    }
 }

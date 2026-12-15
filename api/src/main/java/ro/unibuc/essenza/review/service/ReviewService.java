@@ -29,11 +29,14 @@ import ro.unibuc.essenza.gamification.domain.XpType;
 import ro.unibuc.essenza.gamification.dto.RewardSummary;
 import ro.unibuc.essenza.gamification.service.GamificationService;
 import ro.unibuc.essenza.gamification.service.Rewards;
+import ro.unibuc.essenza.gamification.service.ScentService;
+import ro.unibuc.essenza.review.repository.ReviewVoteRepository;
 import ro.unibuc.essenza.review.domain.Review;
 import ro.unibuc.essenza.review.dto.NewReviewRequest;
 import ro.unibuc.essenza.review.dto.ReviewAuthor;
 import ro.unibuc.essenza.review.dto.ReviewCreated;
 import ro.unibuc.essenza.review.dto.ReviewView;
+import ro.unibuc.essenza.review.dto.VoteView;
 import ro.unibuc.essenza.review.repository.ReviewRepository;
 import ro.unibuc.essenza.scan.service.PhotoStorage;
 import ro.unibuc.essenza.scan.service.PhotoValidator;
@@ -44,6 +47,9 @@ import ro.unibuc.essenza.scan.service.ScanLookupService;
 public class ReviewService {
 
     static final Duration AFTER_SCAN_WINDOW = Duration.ofHours(24);
+    private static final String REF_VOTE = "REVIEW_VOTE";
+    // ref_id of a vote: review id * VOTE_SPAN + voter id.
+    private static final long VOTE_SPAN = 100_000_000L;
     private static final String REVIEW_PHOTOS = "reviews/";
 
     private final ReviewRepository reviews;
@@ -54,11 +60,16 @@ public class ReviewService {
     private final ScanLookupService scans;
     private final PhotoValidator photoValidator;
     private final PhotoStorage storage;
+    private final ScentService scent;
+    private final ReviewVoteRepository votes;
     private final Clock clock;
 
     public ReviewService(ReviewRepository reviews, PerfumeLookupService perfumes, PerfumeRatingService ratings,
                          AuthService auth, GamificationService gamification, ScanLookupService scans,
-                         PhotoValidator photoValidator, PhotoStorage storage, Clock clock) {
+                         PhotoValidator photoValidator, PhotoStorage storage, ScentService scent,
+                         ReviewVoteRepository votes, Clock clock) {
+        this.scent = scent;
+        this.votes = votes;
         this.reviews = reviews;
         this.perfumes = perfumes;
         this.ratings = ratings;
@@ -70,19 +81,51 @@ public class ReviewService {
         this.clock = clock;
     }
 
-    /** Influencers' reviews first, then the others; newest first in each group; the season filter applies to both. */
+    /**
+     * Influencers' reviews first, then the others; in each group the most helpful first, then the newest.
+     * The season filter applies to both groups.
+     */
     @Transactional(readOnly = true)
-    public List<ReviewView> list(long perfumeId, Season season) {
+    public List<ReviewView> list(long perfumeId, Season season, Long viewerId) {
         requirePerfume(perfumeId);
         List<Review> rows = reviews.findByPerfumeIdAndStatusOrderByCreatedAtDesc(perfumeId, ContentStatus.VISIBLE)
                 .stream()
                 .filter(r -> season == null || r.getSeasons().contains(season.name()))
                 .toList();
         Map<Long, UserCard> authors = auth.cards(rows.stream().map(Review::getUserId).distinct().toList());
+        List<Long> ids = rows.stream().map(Review::getId).toList();
+        Map<Long, Integer> helpful = votes.counts(ids);
+        Set<Long> voted = viewerId == null ? Set.of() : votes.votedBy(viewerId, ids);
         return rows.stream()
-                .map(r -> view(r, authors.get(r.getUserId())))
-                .sorted(Comparator.comparing((ReviewView v) -> !v.author().influencer()))
+                .map(r -> view(r, authors.get(r.getUserId()))
+                        .withVotes(helpful.getOrDefault(r.getId(), 0), voted.contains(r.getId())))
+                .sorted(Comparator.comparing((ReviewView v) -> !v.author().influencer())
+                        .thenComparing(Comparator.comparingInt(ReviewView::helpful).reversed()))
                 .toList();
+    }
+
+    /**
+     * "Utilă": the author earns 2 XP per vote (at most 20 a day; voting again after taking the vote back
+     * earns nothing), and the HELPFUL badges. Members can't vote their own reviews.
+     */
+    @Transactional
+    public VoteView vote(long userId, long reviewId, boolean helpful) {
+        Review review = reviews.findById(reviewId)
+                .filter(r -> r.getStatus() == ContentStatus.VISIBLE)
+                .orElseThrow(() -> new NotFoundException("Recenzia", reviewId));
+        if (review.getUserId() == userId) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OWN_REVIEW", "Nu îți poți vota propria recenzie.");
+        }
+        Instant now = clock.instant();
+        if (!helpful) {
+            votes.remove(reviewId, userId);
+        } else if (votes.add(reviewId, userId, now)) {
+            Rewards rewards = new Rewards();
+            gamification.award(rewards, review.getUserId(), XpType.HELPFUL_VOTE, REF_VOTE,
+                    reviewId * VOTE_SPAN + userId, now);
+            gamification.evaluateBadges(rewards, review.getUserId(), BadgeMetric.HELPFUL_VOTES);
+        }
+        return new VoteView(reviewId, votes.count(reviewId), helpful);
     }
 
     /**
@@ -125,11 +168,13 @@ public class ReviewService {
                 gamification.award(rewards, userId, XpType.REVIEW_AFTER_SCAN, ref, perfumeId, now);
             }
         }
+        scent.discover(rewards, userId, perfumeId, now);
         gamification.evaluateBadges(rewards, userId, BadgeMetric.REVIEW_COUNT);
         RewardSummary summary = gamification.summary(rewards, userId);
         UserCard author = auth.cards(Set.of(userId)).get(userId);
         return new ReviewCreated(view(review, author), summary.xpAwarded(), summary.level(), summary.newBadges(),
-                summary.completedQuests(), summary.unlockedAvatars(), summary.progress());
+                summary.completedQuests(), summary.unlockedAvatars(), summary.progress(), summary.highlights(),
+                summary.streak());
     }
 
     @Transactional(readOnly = true)
@@ -179,7 +224,7 @@ public class ReviewService {
                 : ApiPaths.PUBLIC_V1 + "/reviews/" + review.getId() + "/photo";
         return new ReviewView(review.getId(), review.getPerfumeId(), reviewAuthor, review.getRating(),
                 review.getLongevity(), review.getSeasons(), review.getBody(), photoUrl, review.getStatus(),
-                review.getCreatedAt());
+                review.getCreatedAt(), 0, false);
     }
 
     private static ApiException alreadyReviewed() {

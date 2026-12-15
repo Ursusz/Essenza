@@ -102,7 +102,7 @@ export default function ScanPage() {
       </div>
 
       <p className="scan-tip">
-        Încadrează eticheta sau sticla în chenar
+        Încadrează sticla în chenar
         <small>Poza se trimite automat după captură</small>
       </p>
       {error && (

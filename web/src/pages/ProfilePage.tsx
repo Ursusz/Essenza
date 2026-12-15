@@ -76,6 +76,23 @@ export default function ProfilePage() {
               scansToNextLevel={profile.scansToNextLevel}
               nextAvatar={profile.nextAvatar}
             />
+            {profile.streak && (
+              <section className={profile.streak.activeToday ? 'streak-card lit' : 'streak-card'}>
+                <span className="flame" aria-hidden="true">
+                  🔥
+                </span>
+                <div>
+                  <strong>
+                    {profile.streak.current} {profile.streak.current === 1 ? 'zi' : 'zile'} la rând
+                  </strong>
+                  <small className="muted">
+                    {profile.streak.activeToday
+                      ? `Azi e bifat. Cea mai lungă serie: ${profile.streak.best} zile.`
+                      : 'Fă azi o scanare, o recenzie sau jocul zilei ca să nu pierzi seria.'}
+                  </small>
+                </div>
+              </section>
+            )}
             <dl className="stats">
               <div>
                 <dt>Recenzii</dt>
@@ -104,6 +121,28 @@ export default function ProfilePage() {
                 Clasament
               </Link>
             </div>
+            <nav className="engage-grid">
+              <Link to="/profile/scent" className="engage-tile">
+                <span aria-hidden="true">👃</span>
+                <strong>Nasul tău</strong>
+                <small className="muted">Profil olfactiv și atlasul notelor</small>
+              </Link>
+              <Link to="/friends" className="engage-tile">
+                <span aria-hidden="true">👥</span>
+                <strong>Prieteni</strong>
+                <small className="muted">Activitate și clasament</small>
+              </Link>
+              <Link to="/guess" className="engage-tile">
+                <span aria-hidden="true">🧩</span>
+                <strong>Ghicește parfumul</strong>
+                <small className="muted">Jocul zilei</small>
+              </Link>
+              <Link to="/hunt" className="engage-tile">
+                <span aria-hidden="true">🎯</span>
+                <strong>Vânătoarea</strong>
+                <small className="muted">5 ținte pe săptămână</small>
+              </Link>
+            </nav>
             <h3 className="section-title">Insigne</h3>
             <ul className="badges">
               {profile.badges.map((badge) => (

@@ -72,7 +72,7 @@ class ReviewIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.review.rating").value(5))
                 .andExpect(jsonPath("$.review.author.id").value(member.id()))
                 .andExpect(jsonPath("$.review.author.influencer").value(false))
-                .andExpect(jsonPath("$.xpAwarded").value(10))
+                .andExpect(jsonPath("$.xpAwarded").value(20))
                 .andExpect(jsonPath("$.level").value(2))
                 .andExpect(jsonPath("$.newBadges", contains("First Sniff")));
 
@@ -92,11 +92,12 @@ class ReviewIntegrationTest extends IntegrationTest {
         java.util.UUID scan = scans.withResult(ScanStatus.MATCHED, member.id(), perfume, perfume);
         jdbc.update("UPDATE scan SET status = 'CONFIRMED', confirmed_at = now() WHERE id = ?", scan);
 
-        // 10 base + 15 text + 10 photo + 5 after scan, plus 15 for the weekly photo-review quest.
+        // 10 base + 15 text + 10 photo + 5 after scan, plus the quests "Scrie o recenzie" (10) and the
+        // weekly photo review (15).
         String body = publish(member, review(4, 5, "[]", LONG_TEXT), TestPhotos.jpeg(120, 90))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.xpAwarded").value(55))
-                .andExpect(jsonPath("$.completedQuests", contains("Scrie o recenzie cu poză")))
+                .andExpect(jsonPath("$.xpAwarded").value(65))
+                .andExpect(jsonPath("$.completedQuests", contains("Scrie o recenzie", "Scrie o recenzie cu poză")))
                 .andExpect(jsonPath("$.review.photoUrl").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();
 
@@ -114,7 +115,7 @@ class ReviewIntegrationTest extends IntegrationTest {
         publish(member, review(4, 4, "[]", ""), null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("REVIEW_EXISTS"));
-        mvc.perform(get("/api/v1/auth/me").with(member.bearer())).andExpect(jsonPath("$.xpTotal").value(10));
+        mvc.perform(get("/api/v1/auth/me").with(member.bearer())).andExpect(jsonPath("$.xpTotal").value(20));
     }
 
     @Test

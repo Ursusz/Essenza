@@ -65,17 +65,19 @@ class GamificationIntegrationTest extends IntegrationTest {
         Account member = accounts.member();
         long perfume = catalog.perfume("Scanned");
 
+        // 5 for the scan and 5 for the "Prima scanare a zilei" quest.
         confirm(member, perfume)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.xpAwarded").value(5))
+                .andExpect(jsonPath("$.xpAwarded").value(10))
+                .andExpect(jsonPath("$.completedQuests", contains("Prima scanare a zilei")))
                 .andExpect(jsonPath("$.level").value(2))
                 .andExpect(jsonPath("$.newBadges", contains("Prima scanare")))
                 .andExpect(jsonPath("$.unlockedAvatars", contains("Trandafir")))
                 .andExpect(jsonPath("$.progress.level").value(2))
-                .andExpect(jsonPath("$.progress.xp").value(5))
+                .andExpect(jsonPath("$.progress.xp").value(10))
                 .andExpect(jsonPath("$.progress.levelXp").value(5))
                 .andExpect(jsonPath("$.progress.nextLevelXp").value(25))
-                .andExpect(jsonPath("$.progress.scansToNextLevel").value(4))
+                .andExpect(jsonPath("$.progress.scansToNextLevel").value(3))
                 .andExpect(jsonPath("$.progress.nextAvatar").value("Floare de cireș"));
 
         // Same perfume, same day: no XP, but the confirmation still succeeds.
@@ -88,6 +90,8 @@ class GamificationIntegrationTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.code == 'DAILY_SCAN_3')].progress", contains(1)))
                 .andExpect(jsonPath("$[?(@.code == 'WEEKLY_SCAN_10')].progress", contains(1)))
+                .andExpect(jsonPath("$[?(@.code == 'DAILY_SCAN_1')].completedAt").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.code == 'DAILY_REVIEW_1')].progress", contains(0)))
                 .andExpect(jsonPath("$[?(@.code == 'WEEKLY_AUTH_2')]").isEmpty());
     }
 
@@ -103,8 +107,9 @@ class GamificationIntegrationTest extends IntegrationTest {
                 assertThat(body.path("completedQuests").toString()).contains("Scanează 3 parfumuri");
             }
         }
-        assertThat(xp).containsExactly(5, 5, 15, 5, 5, 0);
-        mvc.perform(get("/api/v1/auth/me").with(member.bearer())).andExpect(jsonPath("$.xpTotal").value(35));
+        // Quest rewards: first scan of the day +5, the 3rd +10, the 5th +20.
+        assertThat(xp).containsExactly(10, 5, 15, 5, 25, 0);
+        mvc.perform(get("/api/v1/auth/me").with(member.bearer())).andExpect(jsonPath("$.xpTotal").value(60));
     }
 
     @Test
@@ -142,15 +147,15 @@ class GamificationIntegrationTest extends IntegrationTest {
 
         mvc.perform(get("/api/v1/me/profile").with(member.bearer()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.user.xpTotal").value(125))
+                .andExpect(jsonPath("$.user.xpTotal").value(130))
                 .andExpect(jsonPath("$.level").value(5))
                 .andExpect(jsonPath("$.levelXp").value(100))
                 .andExpect(jsonPath("$.nextLevelXp").value(150))
-                .andExpect(jsonPath("$.scansToNextLevel").value(5))
+                .andExpect(jsonPath("$.scansToNextLevel").value(4))
                 .andExpect(jsonPath("$.nextAvatar").value("Briză marină"))
                 .andExpect(jsonPath("$.stats.scansConfirmed").value(1))
                 .andExpect(jsonPath("$.stats.badges").value(1))
-                .andExpect(jsonPath("$.badges.length()").value(7))
+                .andExpect(jsonPath("$.badges.length()").value(16))
                 .andExpect(jsonPath("$.badges[0].code").value("FIRST_SCAN"))
                 .andExpect(jsonPath("$.badges[1].awardedAt").doesNotExist());
     }
@@ -259,7 +264,7 @@ class GamificationIntegrationTest extends IntegrationTest {
         confirm(member, catalog.perfume("LevelUp"))
                 .andExpect(jsonPath("$.level").value(3))
                 .andExpect(jsonPath("$.unlockedAvatars", contains("Floare de cireș")))
-                .andExpect(jsonPath("$.progress.scansToNextLevel").value(5))
+                .andExpect(jsonPath("$.progress.scansToNextLevel").value(4))
                 .andExpect(jsonPath("$.progress.nextAvatar").value("Cafea"));
         confirm(member, catalog.perfume("SameLevel"))
                 .andExpect(jsonPath("$.level").value(3))

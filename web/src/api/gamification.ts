@@ -14,8 +14,9 @@ export function chooseAvatar(code: string | null): Promise<User> {
   return api<User>('/me/avatar', json('PUT', { code }));
 }
 
-export function getLeaderboard(period: LeaderboardPeriod): Promise<Leaderboard> {
-  return api<Leaderboard>(`/leaderboard?period=${period}`);
+/** FRIENDS: only the member and the people they follow. */
+export function getLeaderboard(period: LeaderboardPeriod, scope: 'ALL' | 'FRIENDS' = 'ALL'): Promise<Leaderboard> {
+  return api<Leaderboard>(`/leaderboard?period=${period}${scope === 'FRIENDS' ? '&scope=FRIENDS' : ''}`);
 }
 
 export function getQuests(): Promise<Quest[]> {

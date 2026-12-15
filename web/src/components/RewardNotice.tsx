@@ -11,10 +11,17 @@ export function RewardExtras({ rewards }: { rewards?: Partial<Rewards> | null })
   const quests = rewards?.completedQuests ?? [];
   const avatars = rewards?.unlockedAvatars ?? [];
   const progress = rewards?.progress;
+  const highlights = rewards?.highlights ?? [];
+  const milestone = highlights.some((h) => h.startsWith('Serie de'));
+  const streak = !milestone && rewards?.streak && rewards.streak >= 2 ? rewards.streak : null;
   return (
     <>
-      {(badges.length > 0 || quests.length > 0 || avatars.length > 0) && (
+      {(badges.length > 0 || quests.length > 0 || avatars.length > 0 || highlights.length > 0 || streak) && (
         <ul className="reward-extras" role="status">
+          {streak && <li>🔥 {streak} zile la rând</li>}
+          {highlights.map((h) => (
+            <li key={`h-${h}`}>✦ {h}</li>
+          ))}
           {badges.map((badge) => (
             <li key={`b-${badge}`}>🏅 Insignă nouă: {badge}</li>
           ))}

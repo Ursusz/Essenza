@@ -14,6 +14,8 @@ import ro.unibuc.essenza.gamification.domain.BadgeMetric;
 import ro.unibuc.essenza.gamification.domain.XpType;
 import ro.unibuc.essenza.gamification.dto.RewardSummary;
 import ro.unibuc.essenza.gamification.service.GamificationService;
+import ro.unibuc.essenza.gamification.service.HuntService;
+import ro.unibuc.essenza.gamification.service.ScentService;
 import ro.unibuc.essenza.gamification.service.Rewards;
 import ro.unibuc.essenza.scan.domain.Scan;
 import ro.unibuc.essenza.scan.domain.ScanStatus;
@@ -30,10 +32,15 @@ public class ScanResultService {
     private final ScanCandidateRepository candidateRepository;
     private final CurrentUser currentUser;
     private final GamificationService gamification;
+    private final ScentService scent;
+    private final HuntService hunt;
     private final Clock clock;
 
     public ScanResultService(ScanRepository scanRepository, ScanCandidateRepository candidateRepository,
-                             CurrentUser currentUser, GamificationService gamification, Clock clock) {
+                             CurrentUser currentUser, GamificationService gamification, ScentService scent,
+                             HuntService hunt, Clock clock) {
+        this.scent = scent;
+        this.hunt = hunt;
         this.scanRepository = scanRepository;
         this.candidateRepository = candidateRepository;
         this.currentUser = currentUser;
@@ -67,6 +74,8 @@ public class ScanResultService {
         Rewards rewards = new Rewards();
         gamification.award(rewards, userId, XpType.SCAN_CONFIRM, GamificationService.REF_PERFUME, perfumeId,
                 confirmedAt);
+        scent.discover(rewards, userId, perfumeId, confirmedAt);
+        hunt.onScan(rewards, userId, perfumeId, confirmedAt);
         gamification.evaluateBadges(rewards, userId, BadgeMetric.SCAN);
         return ScanConfirmationResponse.of(scanId, perfumeId, gamification.summary(rewards, userId));
     }
